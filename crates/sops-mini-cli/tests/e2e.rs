@@ -18,6 +18,9 @@ mod cli_encrypt_decrypt;
 #[path = "e2e/cli_sops_config.rs"]
 mod cli_sops_config;
 
+#[path = "e2e/cli_default_recipient.rs"]
+mod cli_default_recipient;
+
 #[cfg(unix)]
 #[path = "e2e/cli_edit.rs"]
 mod cli_edit;

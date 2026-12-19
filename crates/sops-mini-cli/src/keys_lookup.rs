@@ -38,6 +38,48 @@ pub(crate) fn identities() -> Result<Identities, CliError> {
     Ok(identities)
 }
 
+/// The recipient of new files when nothing else gives one: the public key of the first age identity,
+/// looked up in the same order as [`identities`], with where it was found (for the warning).
+pub(crate) fn default_age_recipient() -> Result<Option<(String, String)>, CliError> {
+    let mut sources: Vec<(String, Zeroizing<String>)> = Vec::new();
+    if let Some(keys) = env::var_os("SOPS_AGE_KEY") {
+        sources.push((
+            "SOPS_AGE_KEY".to_owned(),
+            Zeroizing::new(keys.to_string_lossy().into_owned()),
+        ));
+    }
+    if let Some(path) = env::var_os("SOPS_AGE_KEY_FILE") {
+        let path = PathBuf::from(path);
+        let text =
+            Zeroizing::new(fs::read_to_string(&path).map_err(|error| CliError::io(&path, error))?);
+        sources.push((path.display().to_string(), text));
+    }
+    if let Some(path) = default_key_file().filter(|path| path.is_file()) {
+        let text =
+            Zeroizing::new(fs::read_to_string(&path).map_err(|error| CliError::io(&path, error))?);
+        sources.push((path.display().to_string(), text));
+    }
+    for (source, text) in &sources {
+        if let Some(key) = age_keys(text).first() {
+            let key = Zeroizing::new(key.clone());
+            return Ok(Some((age_public_key(&key, source)?, source.clone())));
+        }
+    }
+    Ok(None)
+}
+
+/// Public key (`age1…` or `age1pq1…`) of an age secret key; the error names the source, never the key.
+fn age_public_key(secret: &str, source: &str) -> Result<String, CliError> {
+    let invalid = || CliError::message(format!("{source}: invalid age secret key"));
+    if secret.starts_with("AGE-SECRET-KEY-PQ-1") {
+        let identity: age::pq::Identity = secret.parse().map_err(|_| invalid())?;
+        Ok(identity.to_public().to_string())
+    } else {
+        let identity: age::x25519::Identity = secret.parse().map_err(|_| invalid())?;
+        Ok(identity.to_public().to_string())
+    }
+}
+
 /// age secret keys in a text: key files (with `#` comments) or keys separated by spaces or new lines.
 pub(crate) fn age_keys(text: &str) -> Vec<String> {
     text.lines()

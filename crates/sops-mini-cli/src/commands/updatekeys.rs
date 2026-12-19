@@ -7,7 +7,7 @@ use std::path::Path;
 use sops_mini::Recipients;
 
 use super::files::{read_input, write_atomically};
-use super::settings::settings_for;
+use super::settings::{Fallback, settings_for};
 use super::{format_of, recipient_names};
 use crate::args::Arguments;
 use crate::error::CliError;
@@ -17,7 +17,7 @@ pub(super) fn run(arguments: &Arguments) -> Result<(), CliError> {
     let format = format_of(arguments)?;
     let existing = read_input(&arguments.file)?;
     let current = sops_mini::recipients(&existing, format)?;
-    let (wanted, options) = settings_for(arguments, &arguments.file)?;
+    let (wanted, options) = settings_for(arguments, &arguments.file, Fallback::Refused)?;
 
     let (added, removed) = differences(&current, &wanted);
     if added.is_empty() && removed.is_empty() {

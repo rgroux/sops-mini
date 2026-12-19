@@ -8,7 +8,7 @@ use std::process::Command;
 use zeroize::Zeroizing;
 
 use super::files::{PrivateTempFile, write_atomically};
-use super::settings::settings_for;
+use super::settings::{Fallback, settings_for};
 use super::{decrypt_content, encrypt_content, format_of, reencrypt_content};
 use crate::args::Arguments;
 use crate::error::CliError;
@@ -47,7 +47,7 @@ pub(super) fn run(arguments: &Arguments) -> Result<(), CliError> {
             return Ok(());
         }
         None => {
-            let (recipients, options) = settings_for(arguments, path)?;
+            let (recipients, options) = settings_for(arguments, path, Fallback::FirstIdentity)?;
             encrypt_content(&edited, format, path, (&recipients, &options), &identities)?
         }
     };

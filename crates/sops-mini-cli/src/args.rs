@@ -31,6 +31,7 @@ Options:
   -i, --in-place           Write the result to FILE instead of standard output
       --input-type <TYPE>  yaml, json, toml or binary (default: from the file name)
       --output-type <TYPE> Same as the input type (no conversion between formats)
+  -q, --quiet              Do not show warnings (errors are still shown)
       --unencrypted-regex <REGEX>
                            New files: leave clear the values with a key matching REGEX
       --vault-transit <URIS>
@@ -41,6 +42,8 @@ Options:
 
 Keys: age identities from SOPS_AGE_KEY, SOPS_AGE_KEY_FILE and the user configuration
 (sops/age/keys.txt); OpenBao / Vault token from BAO_TOKEN, VAULT_TOKEN or ~/.vault-token.
+New files without --age, --vault-transit nor .sops.yaml are encrypted for the public key of the first
+of these age identities, with a warning.
 ";
 
 /// A command to run.
@@ -56,6 +59,10 @@ pub(crate) enum CommandName {
 
 /// Parsed arguments of a command.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "one field per command-line flag, as parsed"
+)]
 pub(crate) struct Arguments {
     pub(crate) command: CommandName,
     pub(crate) file: PathBuf,
@@ -69,6 +76,7 @@ pub(crate) struct Arguments {
     pub(crate) output_type: Option<String>,
     pub(crate) config: Option<PathBuf>,
     pub(crate) yes: bool,
+    pub(crate) quiet: bool,
 }
 
 /// Result of the parsing.
@@ -96,6 +104,7 @@ pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Par
             Short('V') | Long("version") => return Ok(Parsed::Version),
             Short('i') | Long("in-place") => result.in_place = true,
             Short('y') | Long("yes") => result.yes = true,
+            Short('q') | Long("quiet") => result.quiet = true,
             Long("allow-mixed-pq") => result.allow_mixed_pq = true,
             Long("age") => result.age.extend(list(&value(&mut parser)?)),
             Long("vault-transit") => result.vault.extend(list(&value(&mut parser)?)),

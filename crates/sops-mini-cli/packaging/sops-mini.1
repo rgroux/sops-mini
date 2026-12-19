@@ -64,6 +64,9 @@ yaml, json, toml or binary (default: from the file name).
 .BI \-\-output\-type " TYPE"
 Same as the input type (no conversion between formats).
 .TP
+.BR \-q ", " \-\-quiet
+Do not show warnings (errors are still shown).
+.TP
 .BI \-\-unencrypted\-regex " REGEX"
 New files: leave clear the values with a key matching \fIREGEX\fR.
 .TP
@@ -76,6 +79,12 @@ Show the version.
 .TP
 .BR \-y ", " \-\-yes
 updatekeys: do not ask for confirmation.
+.SH RECIPIENTS
+New files are encrypted for the recipients of \fB\-\-age\fR and \fB\-\-vault\-transit\fR, else for
+those of the matching creation rule of \fI.sops.yaml\fR. Without both, they are encrypted for the
+public key of the first age identity found (\fBSOPS_AGE_KEY\fR, \fBSOPS_AGE_KEY_FILE\fR, then
+\fI~/.config/sops/age/keys.txt\fR), and a warning names it (see \fB\-\-quiet\fR).
+\fBupdatekeys\fR never uses this default.
 .SH ENVIRONMENT
 .TP
 .B SOPS_AGE_KEY

@@ -21,6 +21,8 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
+# Public key of an age identity, for the default recipient of new files.
+age.workspace = true
 lexopt.workspace = true
 regex.workspace = true
 sops-mini = { workspace = true, features = ["toml", "vault"] }

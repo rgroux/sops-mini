@@ -8,15 +8,15 @@ binary file: its whole content is encrypted as one value.
 ## Installation
 ```sh
 cargo install sops-mini-cli                                   # crates.io
-cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.0 sops-mini-cli
+cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.1 sops-mini-cli
 ```
 Packages for Debian 13+ (`.deb`) and RHEL 9+ / Rocky Linux / AlmaLinux (`.rpm`), x86_64 and aarch64, are
 attached to each [GitHub release](https://github.com/rgroux/sops-mini/releases), with their
 `SHA256SUMS`. They install a static binary, the man page (`man sops-mini`) and the bash, zsh and fish
 completions:
 ```sh
-sudo apt install ./sops-mini_0.2.0-1_amd64.deb     # Debian
-sudo dnf install ./sops-mini-0.2.0-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
+sudo apt install ./sops-mini_0.2.1-1_amd64.deb     # Debian
+sudo dnf install ./sops-mini-0.2.1-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
 ```
 
 ## Commands
@@ -41,6 +41,7 @@ sudo dnf install ./sops-mini-0.2.0-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinu
 | `-i`, `--in-place` | Write the result to `FILE` (encrypt, decrypt) |
 | `--input-type yaml\|json\|toml\|binary` | Format, when it cannot be taken from the file name |
 | `--output-type yaml\|json\|toml\|binary` | Must be the input format (no conversion) |
+| `-q`, `--quiet` | Do not show warnings (errors are still shown) |
 | `--unencrypted-regex REGEX` | New files (encrypt, edit): leave clear the values with a key matching `REGEX` |
 | `--vault-transit URIS` | OpenBao / Vault Transit keys, comma-separated: `https://openbao:8200/v1/<engine>/keys/<key>` |
 | `-V`, `--version` | Show the version |
@@ -74,6 +75,17 @@ Supported fields: `path_regex`, `age`, `hc_vault_transit_uri` (the name sops giv
 [Encryption rules](format.md#encryption-rules)). The rule applies to new files whose recipients come
 from `.sops.yaml`; `--encrypted-regex` / `--unencrypted-regex` win over it. Other key services and
 encryption rules are refused (the file would not be encrypted as asked).
+
+### Default recipient
+Without `--age`, `--vault-transit` and `.sops.yaml` (no `--config` and none found), `encrypt` and
+`edit` (new file) encrypt for the public key of the first age identity found, in the order of
+[Keys](#keys): `SOPS_AGE_KEY`, then `SOPS_AGE_KEY_FILE`, then `sops/age/keys.txt`. A warning on stderr
+names the source and the recipient; `-q` / `--quiet` hides it:
+```text
+warning: no recipient given (--age, --vault-transit or .sops.yaml): encrypting for the first age key of /home/me/.config/sops/age/keys.txt, age1…
+```
+`updatekeys` never uses this default: it needs `.sops.yaml`. The library has no default recipient;
+recipients are always given explicitly.
 
 ## Editor
 `edit` runs `$SOPS_EDITOR`, else `$EDITOR`, else `vi`; the variable may contain arguments

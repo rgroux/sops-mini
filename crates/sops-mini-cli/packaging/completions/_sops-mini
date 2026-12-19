@@ -18,6 +18,7 @@ _sops-mini() {
         '(-i --in-place)'{-i,--in-place}'[write the result to FILE instead of standard output]' \
         '--input-type=[input type]:type:(yaml json toml binary)' \
         '--output-type=[output type]:type:(yaml json toml binary)' \
+        '(-q --quiet)'{-q,--quiet}'[do not show warnings]' \
         '--unencrypted-regex=[new files: leave clear the values with a key matching REGEX]:regex' \
         '--vault-transit=[OpenBao / Vault Transit keys, comma-separated]:uris' \
         '(- *)'{-V,--version}'[show the version]' \

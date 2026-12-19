@@ -7,6 +7,8 @@ _sops-mini() {
         'edit:Edit a file in $SOPS_EDITOR / $EDITOR (creates it if missing)'
         'encrypt:Encrypt a clear file'
         'recipients:List the recipients of a file'
+        'set:Set one value of a file, in place'
+        'unset:Remove one value of a file, in place'
         'updatekeys:Set the recipients of a file from .sops.yaml, or add and remove some'
     )
     _arguments -s \
@@ -19,11 +21,15 @@ _sops-mini() {
         '(- *)'{-h,--help}'[show the help]' \
         '(-i --in-place)'{-i,--in-place}'[write the result to FILE instead of standard output]' \
         '--input-type=[input type]:type:(yaml json toml binary)' \
+        '--json[set: the value is JSON]' \
+        '--key=[set, unset: path of the value]:path' \
         '--output-type=[output type]:type:(yaml json toml binary)' \
         '(-q --quiet)'{-q,--quiet}'[do not show warnings]' \
         '--rm-age=[remove age recipients from the file (updatekeys)]:keys' \
         '--rm-vault-transit=[remove OpenBao / Vault Transit keys from the file (updatekeys)]:uris' \
         '--unencrypted-regex=[new files: leave clear the values with a key matching REGEX]:regex' \
+        '--value=[set: the new value]:value' \
+        '--value-stdin[set: read the new value from standard input]' \
         '--vault-transit=[OpenBao / Vault Transit keys, comma-separated]:uris' \
         '(- *)'{-V,--version}'[show the version]' \
         '(-y --yes)'{-y,--yes}'[updatekeys: do not ask for confirmation]' \

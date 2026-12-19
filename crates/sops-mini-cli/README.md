@@ -22,6 +22,8 @@ sops-mini updatekeys secrets.yaml      # apply the recipients of .sops.yaml
 sops-mini updatekeys --add-age age1… --rm-age age1… secrets.yaml   # add and remove recipients
 sops-mini updatekeys --rm-age age1… secrets/          # every sops file of a directory
 sops-mini recipients secrets.yaml      # list the recipients
+printf %s 's3cret' | sops-mini set --key db.password --value-stdin secrets.yaml   # set one value
+sops-mini unset --key db.password secrets.yaml                                   # remove one value
 ```
 
 ## Documentation

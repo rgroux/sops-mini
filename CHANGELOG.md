@@ -6,7 +6,13 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-19
+
 ### Added
+- Command line: `set` and `unset` change one value of an encrypted file in place: `--key` (`a.b[0].c`,
+  or `["a"]["b"][0]["c"]` like sops), `--value` or `--value-stdin`, `--json` for a JSON value. The data
+  key and the encryption rule of the file are kept, as are comments and layout (YAML, TOML); missing
+  maps on the way are created.
 - Command line: help of each command, with its options and examples: `sops-mini COMMAND --help`,
   `-h` or `sops-mini help COMMAND`. `sops-mini --help` shows the full help: the commands, then the
   help of every command.
@@ -80,7 +86,8 @@ after a complete refactor of the code: its API is not compatible with 0.1.x.
 - `.deb` and `.rpm` packages for Debian 13+ and RHEL 9+ (x86_64 and aarch64), with a man page and
   bash, zsh and fish completions, built by `cargo xtask dist` and attached to each GitHub release.
 
-[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/rgroux/sops-mini/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/rgroux/sops-mini/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/rgroux/sops-mini/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/rgroux/sops-mini/compare/v0.2.0...v0.2.1

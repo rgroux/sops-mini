@@ -14,6 +14,8 @@ pub(crate) enum CommandName {
     Edit,
     UpdateKeys,
     Recipients,
+    Set,
+    Unset,
 }
 
 impl CommandName {
@@ -25,6 +27,8 @@ impl CommandName {
             Self::Edit => "edit",
             Self::UpdateKeys => "updatekeys",
             Self::Recipients => "recipients",
+            Self::Set => "set",
+            Self::Unset => "unset",
         }
     }
 
@@ -70,6 +74,16 @@ impl CommandName {
                 "yes",
             ],
             Self::Recipients => &["input-type", "output-type", "quiet"],
+            Self::Set => &[
+                "input-type",
+                "json",
+                "key",
+                "output-type",
+                "quiet",
+                "value",
+                "value-stdin",
+            ],
+            Self::Unset => &["input-type", "key", "output-type", "quiet"],
         }
     }
 }
@@ -100,6 +114,14 @@ pub(crate) struct Arguments {
     pub(crate) config: Option<PathBuf>,
     pub(crate) yes: bool,
     pub(crate) quiet: bool,
+    /// `set`, `unset`: path of the value.
+    pub(crate) key: Option<String>,
+    /// `set`: the new value, from the command line.
+    pub(crate) value: Option<String>,
+    /// `set`: the new value is read from standard input.
+    pub(crate) value_stdin: bool,
+    /// `set`: the new value is JSON.
+    pub(crate) json: bool,
 }
 
 /// Result of the parsing.
@@ -137,6 +159,10 @@ pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Par
             Short('y') | Long("yes") => result.yes = true,
             Short('q') | Long("quiet") => result.quiet = true,
             Long("allow-mixed-pq") => result.allow_mixed_pq = true,
+            Long("json") => result.json = true,
+            Long("value-stdin") => result.value_stdin = true,
+            Long("key") => result.key = Some(value(&mut parser)?),
+            Long("value") => result.value = Some(value(&mut parser)?),
             Long("age") => result.age.extend(list(&value(&mut parser)?)),
             Long("vault-transit") => result.vault.extend(list(&value(&mut parser)?)),
             Long("add-age") => result.add_age.extend(list(&value(&mut parser)?)),
@@ -203,7 +229,7 @@ fn help_request(arguments: &[OsString]) -> Result<Option<Parsed>, String> {
 
 /// Long name of an option, short options included (`-i` is `in-place`).
 fn long_name(argument: &lexopt::Arg<'_>) -> Option<&'static str> {
-    const LONG: [&str; 14] = [
+    const LONG: [&str; 18] = [
         "add-age",
         "add-vault-transit",
         "age",
@@ -212,11 +238,15 @@ fn long_name(argument: &lexopt::Arg<'_>) -> Option<&'static str> {
         "encrypted-regex",
         "in-place",
         "input-type",
+        "json",
+        "key",
         "output-type",
         "quiet",
         "rm-age",
         "rm-vault-transit",
         "unencrypted-regex",
+        "value",
+        "value-stdin",
         "vault-transit",
     ];
     match argument {
@@ -250,6 +280,8 @@ fn command_name(text: &str) -> Result<CommandName, String> {
         "edit" => Ok(CommandName::Edit),
         "updatekeys" => Ok(CommandName::UpdateKeys),
         "recipients" => Ok(CommandName::Recipients),
+        "set" => Ok(CommandName::Set),
+        "unset" => Ok(CommandName::Unset),
         other => Err(format!(
             "unknown command `{other}` (see `sops-mini --help`)"
         )),
@@ -271,6 +303,16 @@ fn check_options(arguments: &Arguments) -> Result<(), String> {
     let sets_recipients = !arguments.age.is_empty() || !arguments.vault.is_empty();
     if arguments.encrypted_regex.is_some() && arguments.unencrypted_regex.is_some() {
         return Err("--encrypted-regex and --unencrypted-regex cannot be used together".to_owned());
+    }
+    match arguments.command {
+        CommandName::Set if arguments.key.is_none() => return Err("set needs --key".to_owned()),
+        CommandName::Unset if arguments.key.is_none() => {
+            return Err("unset needs --key".to_owned());
+        }
+        CommandName::Set if arguments.value.is_some() == arguments.value_stdin => {
+            return Err("set needs --value or --value-stdin (one of them)".to_owned());
+        }
+        _ => {}
     }
     if arguments.edits_recipients() && (sets_recipients || arguments.config.is_some()) {
         return Err(

@@ -24,6 +24,9 @@ mod cli_default_recipient;
 #[path = "e2e/cli_add_remove_recipients.rs"]
 mod cli_add_remove_recipients;
 
+#[path = "e2e/cli_set_unset.rs"]
+mod cli_set_unset;
+
 #[cfg(unix)]
 #[path = "e2e/cli_updatekeys_many_files.rs"]
 mod cli_updatekeys_many_files;

@@ -1,10 +1,12 @@
 # fish completion for sops-mini
-set -l commands decrypt edit encrypt recipients updatekeys
+set -l commands decrypt edit encrypt recipients set unset updatekeys
 complete -c sops-mini -f
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a decrypt -d 'Decrypt a file'
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a edit -d 'Edit a file in $SOPS_EDITOR / $EDITOR'
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a encrypt -d 'Encrypt a clear file'
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a recipients -d 'List the recipients of a file'
+complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a set -d 'Set one value of a file, in place'
+complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a unset -d 'Remove one value of a file, in place'
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a updatekeys -d 'Set the recipients of a file from .sops.yaml, or add and remove some'
 complete -c sops-mini -n "__fish_seen_subcommand_from $commands" -F
 complete -c sops-mini -l add-age -x -d 'Add age recipients to the file (updatekeys)'
@@ -16,11 +18,15 @@ complete -c sops-mini -l encrypted-regex -x -d 'New files: encrypt only the valu
 complete -c sops-mini -s h -l help -d 'Show the help'
 complete -c sops-mini -s i -l in-place -d 'Write the result to FILE instead of standard output'
 complete -c sops-mini -l input-type -x -a 'yaml json toml binary' -d 'Input type'
+complete -c sops-mini -l json -d 'set: the value is JSON'
+complete -c sops-mini -l key -x -d 'set, unset: path of the value'
 complete -c sops-mini -l output-type -x -a 'yaml json toml binary' -d 'Output type'
 complete -c sops-mini -s q -l quiet -d 'Do not show warnings'
 complete -c sops-mini -l rm-age -x -d 'Remove age recipients from the file (updatekeys)'
 complete -c sops-mini -l rm-vault-transit -x -d 'Remove OpenBao / Vault Transit keys from the file (updatekeys)'
 complete -c sops-mini -l unencrypted-regex -x -d 'New files: leave clear the values with a key matching REGEX'
+complete -c sops-mini -l value -x -d 'set: the new value'
+complete -c sops-mini -l value-stdin -d 'set: read the new value from standard input'
 complete -c sops-mini -l vault-transit -x -d 'OpenBao / Vault Transit keys, comma-separated'
 complete -c sops-mini -s V -l version -d 'Show the version'
 complete -c sops-mini -s y -l yes -d 'updatekeys: do not ask for confirmation'

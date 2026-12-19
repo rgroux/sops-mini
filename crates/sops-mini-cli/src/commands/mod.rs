@@ -6,6 +6,7 @@ mod edit;
 mod encrypt;
 mod files;
 mod recipients;
+mod set;
 mod settings;
 mod targets;
 mod updatekeys;
@@ -26,6 +27,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<(), CliError> {
         CommandName::Edit => edit::run(arguments),
         CommandName::UpdateKeys => updatekeys::run(arguments),
         CommandName::Recipients => recipients::run(arguments),
+        CommandName::Set | CommandName::Unset => set::run(arguments),
     }
 }
 

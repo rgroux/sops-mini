@@ -39,6 +39,14 @@ Encrypt a clear file (standard output, or \fB\-i\fR in place).
 .B recipients
 List the recipients of a file.
 .TP
+.B set
+Set one value of a file in place (\fB\-\-key\fR, \fB\-\-value\fR or \fB\-\-value\-stdin\fR,
+\fB\-\-json\fR). The data key and the encryption rule of the file are kept, as are comments and
+layout; missing maps on the way are created.
+.TP
+.B unset
+Remove one value of a file in place (\fB\-\-key\fR).
+.TP
 .B updatekeys
 Set the recipients of a file from \fI.sops.yaml\fR, or add and remove some
 (\fB\-\-add\-*\fR, \fB\-\-rm\-*\fR).
@@ -76,6 +84,12 @@ yaml, json, toml or binary (default: from the file name).
 .BI \-\-output\-type " TYPE"
 Same as the input type (no conversion between formats).
 .TP
+.B \-\-json
+set: the value is JSON (number, boolean, null, list, map), not a string.
+.TP
+.BI \-\-key " PATH"
+set, unset: path of the value, \fIa.b[0].c\fR, or \fI["a"]["b"][0]["c"]\fR like sops.
+.TP
 .BR \-q ", " \-\-quiet
 Do not show warnings (errors are still shown).
 .TP
@@ -87,6 +101,13 @@ Remove OpenBao / Vault Transit keys from the file (updatekeys).
 .TP
 .BI \-\-unencrypted\-regex " REGEX"
 New files: leave clear the values with a key matching \fIREGEX\fR.
+.TP
+.BI \-\-value " VALUE"
+set: the new value (a string, unless \fB\-\-json\fR).
+.TP
+.B \-\-value\-stdin
+set: read the new value from standard input (one final new line removed); keeps a secret out of
+the shell history and of the process list.
 .TP
 .BI \-\-vault\-transit " URIS"
 OpenBao / Vault Transit keys, comma-separated
@@ -140,6 +161,8 @@ sops-mini encrypt -i secrets.yaml
 sops-mini decrypt secrets.yaml
 sops-mini edit secrets.yaml
 sops-mini updatekeys -y secrets.yaml
+printf %s 's3cret' | sops-mini set --key db.password --value-stdin secrets.yaml
+sops-mini unset --key db.password secrets.yaml
 sops-mini updatekeys --add-age age1\&... --rm-age age1\&... secrets.yaml
 sops-mini updatekeys --rm-age age1\&... secrets/
 sops-mini updatekeys --rm-age age1\&... 'secrets/**/*.yaml'

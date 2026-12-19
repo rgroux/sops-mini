@@ -141,11 +141,13 @@ fn help_names(text: &str, title: &str) -> Vec<String> {
         .collect()
 }
 
-const COMMANDS: [CommandName; 5] = [
+const COMMANDS: [CommandName; 7] = [
     CommandName::Decrypt,
     CommandName::Edit,
     CommandName::Encrypt,
     CommandName::Recipients,
+    CommandName::Set,
+    CommandName::Unset,
     CommandName::UpdateKeys,
 ];
 
@@ -216,7 +218,14 @@ fn command_helps_follow_the_parser() {
         for option in all_options() {
             let value = if matches!(
                 option.as_str(),
-                "--allow-mixed-pq" | "--in-place" | "--quiet" | "--yes" | "--help" | "--version"
+                "--allow-mixed-pq"
+                    | "--in-place"
+                    | "--json"
+                    | "--quiet"
+                    | "--value-stdin"
+                    | "--yes"
+                    | "--help"
+                    | "--version"
             ) {
                 None
             } else {

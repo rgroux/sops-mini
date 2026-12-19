@@ -8,15 +8,15 @@ binary file: its whole content is encrypted as one value.
 ## Installation
 ```sh
 cargo install sops-mini-cli                                   # crates.io
-cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.3 sops-mini-cli
+cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.4 sops-mini-cli
 ```
 Packages for Debian 13+ (`.deb`) and RHEL 9+ / Rocky Linux / AlmaLinux (`.rpm`), x86_64 and aarch64, are
 attached to each [GitHub release](https://github.com/rgroux/sops-mini/releases), with their
 `SHA256SUMS`. They install a static binary, the man page (`man sops-mini`) and the bash, zsh and fish
 completions:
 ```sh
-sudo apt install ./sops-mini_0.2.3-1_amd64.deb     # Debian
-sudo dnf install ./sops-mini-0.2.3-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
+sudo apt install ./sops-mini_0.2.4-1_amd64.deb     # Debian
+sudo dnf install ./sops-mini-0.2.4-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
 ```
 
 ## Commands
@@ -27,6 +27,8 @@ sudo dnf install ./sops-mini-0.2.3-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinu
 | `sops-mini edit FILE` | Opens the clear content in the editor and encrypts it back with the same data key; creates the file if missing |
 | `sops-mini updatekeys FILE` | Sets the recipients from `.sops.yaml` (or `--age` / `--vault-transit`), or adds and removes some (`--add-*`, `--rm-*`), after confirmation; see [Changing the recipients of a file](#changing-the-recipients-of-a-file) |
 | `sops-mini recipients FILE` | Lists the recipients, one per line |
+| `sops-mini set --key PATH --value VALUE FILE` | Sets one value in place; see [Setting and removing one value](#setting-and-removing-one-value) |
+| `sops-mini unset --key PATH FILE` | Removes one value in place |
 
 `FILE` may be `-` for standard input, with `--input-type`.
 
@@ -44,12 +46,16 @@ error.
 | `--encrypted-regex REGEX` | New files (encrypt, edit): encrypt only the values with a key matching `REGEX` |
 | `-h`, `--help` | Show the full help, every command with its options (also shown when `sops-mini` runs without arguments); with a command, `sops-mini COMMAND --help` or `sops-mini help COMMAND`, the help of the command: its options and examples |
 | `-i`, `--in-place` | Write the result to `FILE` (encrypt, decrypt) |
+| `--json` | `set`: the value is JSON (number, boolean, null, list, map), not a string |
+| `--key PATH` | `set`, `unset`: path of the value, `a.b[0].c` or `["a"]["b"][0]["c"]` |
 | `--input-type yaml\|json\|toml\|binary` | Format, when it cannot be taken from the file name |
 | `--output-type yaml\|json\|toml\|binary` | Must be the input format (no conversion) |
 | `-q`, `--quiet` | Do not show warnings (errors are still shown) |
 | `--rm-age KEYS` | `updatekeys`: remove age recipients from the file (comma-separated, repeatable) |
 | `--rm-vault-transit URIS` | `updatekeys`: remove OpenBao / Vault Transit keys from the file |
 | `--unencrypted-regex REGEX` | New files (encrypt, edit): leave clear the values with a key matching `REGEX` |
+| `--value VALUE` | `set`: the new value (a string, unless `--json`) |
+| `--value-stdin` | `set`: read the new value from standard input (one final new line removed) |
 | `--vault-transit URIS` | OpenBao / Vault Transit keys, comma-separated: `https://openbao:8200/v1/<engine>/keys/<key>` |
 | `-V`, `--version` | Show the version |
 | `-y`, `--yes` | `updatekeys` without confirmation |
@@ -131,13 +137,34 @@ sops-mini updatekeys --add-age age1new… a.yaml b.json          # several files
   written one by one, atomically; if a write fails, the files already updated and those left are listed.
 - The format comes from each file name: `--input-type` only applies to a single file.
 
+## Setting and removing one value
+`set` and `unset` change one value of an encrypted file in place, without an editor:
+```sh
+printf %s 's3cret' | sops-mini set --key db.password --value-stdin secrets.yaml
+sops-mini set --key 'servers[0].port' --value 8080 --json secrets.yaml
+sops-mini set --key '["a.b"]["c"]' --value x secrets.json
+sops-mini unset --key db.password secrets.yaml
+```
+- `--key` is a path from the root: keys separated by dots, list indexes in brackets (`a.b[0].c`), or the
+  syntax of sops (`["a"]["b"][0]["c"]`) for keys holding dots or brackets.
+- The value is a string, or JSON with `--json`. Prefer `--value-stdin` for secrets: `--value` stays in
+  the shell history and is visible in the process list.
+- Missing maps on the way are created; a path that crosses a value which is not a map (or not a list,
+  for an index) is an error, as is an index past the end of a list. `unset` of the last key of a map
+  leaves `{}`.
+- The data key and the encryption rule of the file are kept: a key ending with `_unencrypted` stays in
+  clear. Comments and layout are kept (YAML and TOML); in YAML, only the lines of the changed entry are
+  written again. JSON files are written in the layout of sops-mini, as always.
+- Binary files hold one value: use `edit`.
+
 ## Editor
 `edit` runs `$SOPS_EDITOR`, else `$EDITOR`, else `vi`; the variable may contain arguments
 (`code --wait`). The clear content is written to a file in a private temporary directory (mode `0700`
 on Unix), overwritten with zeros and removed afterwards. An unchanged file is not rewritten.
 
 ## Differences with `sops`
-- Only the commands above; no `rotate`, `exec-env`, `publish`, `keyservice`, `filestatus`. `updatekeys`
+- Only the commands above; no `rotate`, `exec-env`, `publish`, `keyservice`, `filestatus`, nor
+  `decrypt --extract` (use `decrypt` and a YAML or JSON tool). `updatekeys`
   gives the file a new data key when it removes a recipient (sops keeps it until `sops rotate`).
 - Comments are kept in clear (sops would encrypt them).
 - No conversion between formats; dotenv and INI files are refused.

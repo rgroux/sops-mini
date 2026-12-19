@@ -18,6 +18,8 @@ Commands:
   edit        Edit a file in $SOPS_EDITOR / $EDITOR (creates it if missing)
   encrypt     Encrypt a clear file
   recipients  List the recipients of a file
+  set         Set one value of a file, in place
+  unset       Remove one value of a file, in place
   updatekeys  Set the recipients of a file from .sops.yaml, or add and remove some
 
 Options of every command:
@@ -161,12 +163,56 @@ Example:
   sops-mini recipients secrets.yaml
 ";
 
+const SET: &str = "\
+sops-mini set: set one value of an encrypted file, in place. The data key and the encryption rule of
+the file are kept, as are comments and layout (YAML, TOML); missing maps on the way are created.
+
+Usage: sops-mini set --key <PATH> (--value <VALUE> | --value-stdin) [OPTIONS] <FILE>
+
+Options:
+  -h, --help               Show this help
+      --input-type <TYPE>  yaml, json or toml (default: from the file name)
+      --json               The value is JSON (number, boolean, null, list, map), not a string
+      --key <PATH>         Path of the value: a.b[0].c, or [\"a\"][\"b\"][0][\"c\"] like sops
+      --output-type <TYPE> Same as the input type (no conversion between formats)
+  -q, --quiet              Do not show warnings (errors are still shown)
+      --value <VALUE>      The new value (a string, unless --json)
+      --value-stdin        Read the new value from standard input (one final new line removed)
+
+--value-stdin keeps a secret out of the shell history and of the process list.
+
+Examples:
+  printf %s 's3cret' | sops-mini set --key db.password --value-stdin secrets.yaml
+  sops-mini set --key 'servers[0].port' --value 8080 --json secrets.yaml
+  sops-mini set --key '[\"a.b\"][\"c\"]' --value x secrets.json
+";
+
+const UNSET: &str = "\
+sops-mini unset: remove one value (a key of a map, or an item of a list) of an encrypted file, in
+place. The data key and the encryption rule of the file are kept, as are comments and layout.
+
+Usage: sops-mini unset --key <PATH> [OPTIONS] <FILE>
+
+Options:
+  -h, --help               Show this help
+      --input-type <TYPE>  yaml, json or toml (default: from the file name)
+      --key <PATH>         Path of the value: a.b[0].c, or [\"a\"][\"b\"][0][\"c\"] like sops
+      --output-type <TYPE> Same as the input type (no conversion between formats)
+  -q, --quiet              Do not show warnings (errors are still shown)
+
+Examples:
+  sops-mini unset --key db.password secrets.yaml
+  sops-mini unset --key 'servers[1]' secrets.yaml
+";
+
 /// Commands in the order of the full help.
-const COMMANDS: [CommandName; 5] = [
+const COMMANDS: [CommandName; 7] = [
     CommandName::Decrypt,
     CommandName::Edit,
     CommandName::Encrypt,
     CommandName::Recipients,
+    CommandName::Set,
+    CommandName::Unset,
     CommandName::UpdateKeys,
 ];
 
@@ -190,5 +236,7 @@ pub(crate) fn of(command: CommandName) -> &'static str {
         CommandName::Edit => EDIT,
         CommandName::UpdateKeys => UPDATEKEYS,
         CommandName::Recipients => RECIPIENTS,
+        CommandName::Set => SET,
+        CommandName::Unset => UNSET,
     }
 }

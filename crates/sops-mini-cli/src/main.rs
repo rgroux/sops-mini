@@ -5,8 +5,10 @@
 
 mod args;
 mod commands;
+mod edit_value;
 mod error;
 mod help;
+mod key_path;
 mod keys_lookup;
 mod sops_config;
 

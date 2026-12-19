@@ -1,0 +1,63 @@
+# Manual development release ("Run workflow", on any branch): verify, build and test the packages
+# with a pre-release version (X.Y.Z~dev.YYYYMMDD.SHA, sorted before X.Y.Z by apt and dnf), then publish
+# them as a GitHub pre-release tagged dev-YYYYMMDD-SHA. dev-cleanup.yml deletes it after 7 days.
+# Nothing goes to crates.io.
+name: dev-release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      label: ${{ steps.name.outputs.label }}
+      tag: ${{ steps.name.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Name
+        id: name
+        run: |
+          day=$(date -u +%Y%m%d)
+          sha=$(git rev-parse --short=7 HEAD)
+          echo "label=dev.${day}.${sha}" >> "${GITHUB_OUTPUT}"
+          echo "tag=dev-${day}-${sha}" >> "${GITHUB_OUTPUT}"
+      - name: Verify
+        run: cargo xtask verify
+
+  packages:
+    needs: verify
+    uses: ./.github/workflows/packages.yml
+    with:
+      pre: ${{ needs.verify.outputs.label }}
+
+  github-release:
+    needs: [verify, packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Pre-release with the packages
+        # A second run on the same commit and day replaces the earlier pre-release.
+        run: |
+          gh release delete "${TAG}" --repo "${GITHUB_REPOSITORY}" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "${TAG}" dist/* --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
+            --prerelease --title "Development build ${TAG}" \
+            --notes "Development build of ${GITHUB_REF_NAME} at ${GITHUB_SHA}, package version ${VERSION}. Not a release: deleted after 7 days."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          VERSION: ${{ needs.verify.outputs.label }}

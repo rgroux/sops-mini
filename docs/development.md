@@ -68,11 +68,20 @@ real one: `python3 crates/sops-mini/tests/sops_reference/vault_mock.py 8300 <tok
 - [Semantic Versioning](https://semver.org); `CHANGELOG.md` updated in every change; the version is bumped
   in the workspace `Cargo.toml` (both crates share it).
 - Raising the MSRV is a minor version change.
-- Release: tag `vX.Y.Z` matching the version; the GitHub pipeline (`.github/workflows/release.yml`)
-  publishes `sops-mini`, then `sops-mini-cli`, to crates.io, builds the `.deb` and `.rpm` packages
-  (`cargo xtask dist`), installs each one in `debian:13` and `rockylinux:9` containers (x86_64 and
-  aarch64 runners, `crates/sops-mini-cli/packaging/check-install.sh`) and attaches them, with their
-  `SHA256SUMS`, to the GitHub release. The Gitea pipeline only runs the checks.
+- The Gitea pipeline only runs the checks; releases are made on GitHub, in three workflows:
+
+| Workflow | Trigger | Does |
+|---|---|---|
+| `release.yml` | push of a tag `vX.Y.Z` | checks that the tag matches the version, `cargo xtask verify`, builds and tests the packages (`packages.yml`), creates the GitHub release with the packages and their `SHA256SUMS` |
+| `publish-crates.yml` | manual ("Run workflow"), input: the tag | refuses unless the tag exists, its GitHub release exists and is a full release (not a draft nor a pre-release) and `release.yml` succeeded for that tag; then, in the `crates-io` environment, `cargo publish --workspace` on the tag commit (`sops-mini`, then `sops-mini-cli`) |
+| `dev-release.yml` | manual, on any branch | `cargo xtask verify`, packages with the version `X.Y.Z~dev.YYYYMMDD.SHA` (sorted before `X.Y.Z` by apt and dnf), tested, published as the GitHub pre-release `dev-YYYYMMDD-SHA`; never on crates.io |
+| `dev-cleanup.yml` | every night, or manual | deletes the `dev-*` pre-releases older than 7 days, with their tags |
+
+  `packages.yml` is shared: `cargo xtask dist`, then the installation of each package in
+  `debian:13` and `rockylinux:9` containers on x86_64 and aarch64 runners
+  (`crates/sops-mini-cli/packaging/check-install.sh`).
+- Release steps: bump the version and the changelog, push the tag `vX.Y.Z`, wait for `release.yml`,
+  then run `publish-crates.yml` with that tag and approve it in the `crates-io` environment.
 
 ## Packages
 `cargo xtask dist` builds one static binary per architecture (musl, cross-built with cargo-zigbuild:

@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Releases: a tag `vX.Y.Z` builds, tests and attaches the packages to the GitHub release; publishing
+  to crates.io is a manual workflow, allowed only for a tag whose GitHub release exists and whose
+  release workflow succeeded. Manual development builds are published as GitHub pre-releases
+  (package version `X.Y.Z~dev.YYYYMMDD.SHA`, `cargo xtask dist --pre LABEL`), deleted after 7 days.
+
 ## [0.2.0] - 2026-12-19
 
 First public release.

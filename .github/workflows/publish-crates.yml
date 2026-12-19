@@ -1,0 +1,72 @@
+# Manual publication to crates.io ("Run workflow" with a tag such as v0.2.0). Refused unless the tag
+# exists, its GitHub release exists and is a full release (not a draft nor a pre-release), and the
+# release workflow succeeded for that tag. Runs in the `crates-io` environment (secret
+# CRATES_IO_TOKEN; add yourself as required reviewer to approve each publication) on the tag commit.
+# A crates.io version can be yanked, never deleted nor replaced.
+name: publish-crates
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Tag, GitHub release and release workflow
+        run: |
+          case "${TAG}" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "not a release tag: ${TAG}"; exit 1 ;;
+          esac
+          gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --silent ||
+            { echo "tag ${TAG} does not exist"; exit 1; }
+          state=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" \
+            --jq 'if .draft then "draft" elif .prerelease then "pre-release" else "release" end') ||
+            { echo "no GitHub release for ${TAG}"; exit 1; }
+          test "${state}" = release || { echo "the GitHub release of ${TAG} is a ${state}"; exit 1; }
+          runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/release.yml/runs?branch=${TAG}&event=push&status=success" \
+            --jq '.total_count')
+          test "${runs}" -gt 0 || { echo "the release workflow did not succeed for ${TAG}"; exit 1; }
+          echo "${TAG}: tag, release and release workflow OK"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: crates-io
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tag matches the workspace version
+        run: |
+          version=$(grep -m1 '^version = ' Cargo.toml | cut -d '"' -f 2)
+          test "v${version}" = "${TAG}" || { echo "tag ${TAG} does not match version ${version}"; exit 1; }
+        env:
+          TAG: ${{ inputs.tag }}
+      - name: Publish to crates.io
+        # Publishes sops-mini, then sops-mini-cli, in dependency order.
+        run: |
+          if [ -z "${CARGO_REGISTRY_TOKEN}" ]; then
+            echo "the CRATES_IO_TOKEN secret is not set (or not visible to this job)"; exit 1
+          fi
+          cargo publish --workspace --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}

@@ -1,0 +1,60 @@
+# Reusable: builds the .deb and .rpm packages (`cargo xtask dist`, x86_64 and aarch64) and installs each
+# one in Debian 13 and Rocky Linux 9 containers, on x86_64 and aarch64 runners. The packages are left
+# in the `packages` artifact. Called by release.yml and dev-release.yml.
+name: packages
+
+on:
+  workflow_call:
+    inputs:
+      pre:
+        description: Pre-release label (package version X.Y.Z~LABEL); empty for a release
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Packages
+        run: |
+          if [ -n "${PRE}" ]; then
+            cargo xtask dist --pre "${PRE}"
+          else
+            cargo xtask dist
+          fi
+        env:
+          PRE: ${{ inputs.pre }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: target/dist/
+          if-no-files-found: error
+
+  install-test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, image: "debian:13", package: "sops-mini_*_amd64.deb" }
+          - { runner: ubuntu-24.04, image: "rockylinux:9", package: "sops-mini-*.x86_64.rpm" }
+          - { runner: ubuntu-24.04-arm, image: "debian:13", package: "sops-mini_*_arm64.deb" }
+          - { runner: ubuntu-24.04-arm, image: "rockylinux:9", package: "sops-mini-*.aarch64.rpm" }
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Install and check
+        run: sh crates/sops-mini-cli/packaging/check-install.sh dist/${{ matrix.package }} crates/sops-mini/tests/keys/age-pq-1.txt

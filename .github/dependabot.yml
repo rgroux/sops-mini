@@ -1,0 +1,20 @@
+# Weekly pull requests for newer dependencies (Cargo.toml and Cargo.lock) and GitHub Actions. Their
+# branches are pushed to this repository, so the CI runs on them.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Minor and patch updates in one pull request; each major update in its own.
+      cargo:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

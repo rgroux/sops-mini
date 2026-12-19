@@ -12,7 +12,10 @@ pub(crate) const TOOLS_DIR: &str = ".tools";
 
 /// A cargo subcommand and the version xtask installs (a newer one on the system is accepted).
 pub(crate) struct CargoTool {
+    /// The binary (`cargo-<subcommand>`).
     pub(crate) name: &'static str,
+    /// The crate that installs it.
+    pub(crate) package: &'static str,
     pub(crate) version: &'static str,
     /// Tasks that need it, shown by `cargo xtask tools`.
     pub(crate) used_by: &'static str,
@@ -20,31 +23,44 @@ pub(crate) struct CargoTool {
 
 pub(crate) const DENY: CargoTool = CargoTool {
     name: "cargo-deny",
+    package: "cargo-deny",
     version: "0.22.3",
     used_by: "deny",
 };
 
 pub(crate) const LLVM_COV: CargoTool = CargoTool {
     name: "cargo-llvm-cov",
+    package: "cargo-llvm-cov",
     version: "0.9.4",
     used_by: "coverage",
+};
+
+/// `cargo upgrade`, to find the dependencies of the manifests that have a newer version.
+pub(crate) const UPGRADE: CargoTool = CargoTool {
+    name: "cargo-upgrade",
+    package: "cargo-edit",
+    version: "0.13.14",
+    used_by: "outdated",
 };
 
 /// Cross-builds the static musl binaries with Zig as linker (no container, no cross toolchain).
 pub(crate) const ZIGBUILD: CargoTool = CargoTool {
     name: "cargo-zigbuild",
+    package: "cargo-zigbuild",
     version: "0.25.1",
     used_by: "dist",
 };
 
 pub(crate) const DEB: CargoTool = CargoTool {
     name: "cargo-deb",
+    package: "cargo-deb",
     version: "3.8.0",
     used_by: "dist",
 };
 
 pub(crate) const GENERATE_RPM: CargoTool = CargoTool {
     name: "cargo-generate-rpm",
+    package: "cargo-generate-rpm",
     version: "0.21.1",
     used_by: "dist",
 };
@@ -133,7 +149,7 @@ pub(crate) fn find(tool: &CargoTool, local_only: bool) -> Result<Found> {
             .args(["install", "--locked", "--quiet", "--version", tool.version])
             .arg("--root")
             .arg(&install_root)
-            .arg(tool.name),
+            .arg(tool.package),
     )?;
     Ok(found(Source::Installed, tool.version.to_owned()))
 }

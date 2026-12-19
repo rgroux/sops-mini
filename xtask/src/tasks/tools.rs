@@ -1,14 +1,14 @@
 //! `cargo xtask tools`: checks every tool the tasks need and installs the missing ones, in one go.
 
 use crate::task::{Args, Task};
-use crate::toolchain::cargo_tools::{self, DEB, DENY, GENERATE_RPM, LLVM_COV, ZIGBUILD};
+use crate::toolchain::cargo_tools::{self, DEB, DENY, GENERATE_RPM, LLVM_COV, UPGRADE, ZIGBUILD};
 use crate::toolchain::components::{self, COMPONENTS, Outcome};
 use crate::toolchain::zig;
 use crate::util::Result;
 
 pub(crate) const TASK: Task = Task {
     name: "tools",
-    about: "check every tool the tasks need (rustfmt, clippy, llvm-tools, cargo-deny, cargo-llvm-cov, the dist tools), install the missing ones",
+    about: "check every tool the tasks need (rustfmt, clippy, llvm-tools, cargo-deny, cargo-llvm-cov, cargo-edit, the dist tools), install the missing ones",
     usage: "[--local-tools]",
     run,
 };
@@ -38,7 +38,7 @@ fn run(args: &Args) -> Result<()> {
             ok,
         });
     }
-    for tool in [&DENY, &LLVM_COV, &ZIGBUILD, &DEB, &GENERATE_RPM] {
+    for tool in [&DENY, &LLVM_COV, &UPGRADE, &ZIGBUILD, &DEB, &GENERATE_RPM] {
         let (state, ok) = match cargo_tools::find(tool, args.flag("--local-tools")) {
             Ok(found) => (found.describe(), true),
             Err(error) => (format!("MISSING: {error}"), false),

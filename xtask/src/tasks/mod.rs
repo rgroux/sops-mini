@@ -6,6 +6,7 @@ mod dist;
 mod e2e;
 mod interop;
 mod openbao;
+mod outdated;
 mod publish_check;
 mod tools;
 mod verify;
@@ -19,6 +20,7 @@ pub(crate) const ALL: &[&Task] = &[
     &dist::TASK,
     &e2e::TASK,
     &interop::TASK,
+    &outdated::TASK,
     &publish_check::TASK,
     &tools::TASK,
     &verify::TASK,

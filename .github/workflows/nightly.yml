@@ -1,0 +1,106 @@
+# Every day (and on demand): `cargo xtask deny` with the advisories of the day, and `cargo xtask outdated`
+# (the dependencies of the manifests that have a newer version; updates of Cargo.lock alone are only
+# listed). A failure opens one issue, or updates it; the issue is closed once both checks pass again.
+name: nightly
+
+on:
+  schedule:
+    # 05:00 UTC: 06:00 in Paris in winter, 07:00 in summer.
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deny:
+    runs-on: ubuntu-latest
+    outputs:
+      log: ${{ steps.check.outputs.log }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - id: check
+        name: cargo xtask deny
+        run: |
+          status=0
+          cargo xtask deny 2>&1 | tee check.log || status=$?
+          { echo 'log<<END_OF_LOG'; tail -n 60 check.log; echo 'END_OF_LOG'; } >> "$GITHUB_OUTPUT"
+          exit "$status"
+        shell: bash {0}
+
+  outdated:
+    runs-on: ubuntu-latest
+    outputs:
+      log: ${{ steps.check.outputs.log }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - id: check
+        name: cargo xtask outdated
+        run: |
+          status=0
+          cargo xtask outdated 2>&1 | tee check.log || status=$?
+          { echo 'log<<END_OF_LOG'; tail -n 60 check.log; echo 'END_OF_LOG'; } >> "$GITHUB_OUTPUT"
+          exit "$status"
+        shell: bash {0}
+
+  report:
+    needs: [deny, outdated]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DENY: ${{ needs.deny.result }}
+      OUTDATED: ${{ needs.outdated.result }}
+      DENY_LOG: ${{ needs.deny.outputs.log }}
+      OUTDATED_LOG: ${{ needs.outdated.outputs.log }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open, update or close the issue
+        run: |
+          set -euo pipefail
+          title="Nightly checks: cargo xtask deny / outdated"
+          issue=$(gh issue list --state open --limit 100 --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+
+          if [ "$DENY" = success ] && [ "$OUTDATED" = success ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "Both checks pass again: $RUN_URL"
+            fi
+            exit 0
+          fi
+
+          {
+            for check in deny outdated; do
+              if [ "$check" = deny ]; then result=$DENY; log=$DENY_LOG; else result=$OUTDATED; log=$OUTDATED_LOG; fi
+              if [ "$result" = success ]; then
+                echo "## \`cargo xtask $check\`: passes"
+              else
+                echo "## \`cargo xtask $check\`: $result"
+                echo
+                echo '```'
+                echo "$log"
+                echo '```'
+              fi
+              echo
+            done
+          } > details.md
+          { cat details.md; echo "Last run: $RUN_URL"; } > body.md
+
+          if [ -z "$issue" ]; then
+            gh issue create --title "$title" --body-file body.md
+            exit 0
+          fi
+          # The body follows the last run without a notification; a comment (which notifies) only
+          # when the result changed.
+          gh issue view "$issue" --json body --jq .body | sed '/^Last run: /d' > previous.md
+          if ! diff -q <(grep -v '^[[:space:]]*$' previous.md) \
+                       <(grep -v '^[[:space:]]*$' details.md) > /dev/null; then
+            { echo "The result changed:"; echo; cat body.md; } > comment.md
+            gh issue comment "$issue" --body-file comment.md
+          fi
+          gh issue edit "$issue" --body-file body.md

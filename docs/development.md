@@ -14,6 +14,7 @@ tasks:
 cargo xtask verify          # fmt, clippy, tests, docs: workspace, then the library alone
 cargo xtask e2e             # end-to-end tests only (with the sops interop tests when sops is found)
 cargo xtask deny            # licenses, RustSec advisories, bans, sources (xtask/deny.toml)
+cargo xtask outdated        # dependencies of the manifests with a newer version (writes nothing)
 cargo xtask publish-check   # packages built as cargo publish would
 cargo xtask coverage --html # test coverage
 cargo xtask dist            # .deb and .rpm packages (x86_64, aarch64) in target/dist/
@@ -82,6 +83,17 @@ real one: `python3 crates/sops-mini/tests/sops_reference/vault_mock.py 8300 <tok
   (`crates/sops-mini-cli/packaging/check-install.sh`).
 - Release steps: bump the version and the changelog, push the tag `vX.Y.Z`, wait for `release.yml`,
   then run `publish-crates.yml` with that tag and approve it in the `crates-io` environment.
+
+## Watching the dependencies
+- `nightly.yml`, every day at 05:00 UTC (and on demand): `cargo xtask deny` with the advisories of the
+  day, and `cargo xtask outdated`, which fails when a dependency of a `Cargo.toml` has a newer
+  version (semver-incompatible ones included) and only lists the updates of `Cargo.lock` alone. A
+  failure opens the issue "Nightly checks: cargo xtask deny / outdated", or updates it: its body follows
+  the last run, and a comment (which notifies) is added only when the result changes. The issue is
+  closed once both checks pass again.
+- Dependabot (`.github/dependabot.yml`) opens pull requests every week: one for the minor and patch
+  updates of the Rust dependencies, one per major update, and one for the GitHub Actions. Their
+  branches are in this repository, so the CI runs on them.
 
 ## Packages
 `cargo xtask dist` builds one static binary per architecture (musl, cross-built with cargo-zigbuild:

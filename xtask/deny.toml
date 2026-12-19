@@ -46,7 +46,7 @@ skip = [
     { crate = "syn@2", reason = "age 0.13 (i18n-embed) and curve25519-dalek still use syn 2" },
     { crate = "thiserror@1", reason = "age 0.13 pulls i18n-config, which uses thiserror 1" },
     { crate = "thiserror-impl@1", reason = "proc-macro of thiserror 1, see above" },
-    { crate = "windows-sys@0.52", reason = "rustls-platform-verifier (feature vault) on Windows only" },
+    { crate = "windows-link@0.100", reason = "jni (rustls-platform-verifier, feature vault, Android only); others use 0.2" },
 ]
 
 [sources]

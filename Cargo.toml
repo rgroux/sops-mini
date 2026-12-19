@@ -33,7 +33,7 @@ sops-mini = { path = "crates/sops-mini", version = "0.2.1" }
 # Constant-time MAC comparison.
 subtle = { version = "2.6.1", default-features = false }
 # Optional, feature "toml": format-preserving TOML (keeps comments).
-toml_edit = "0.25.21"
+toml_edit = "0.25.22"
 # Optional, feature "vault": HTTP client for the Vault Transit API (rustls with aws-lc-rs, operating
 # system trust store).
 ureq = { version = "3.6.0", default-features = false, features = ["rustls", "platform-verifier"] }

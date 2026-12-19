@@ -8,15 +8,15 @@ binary file: its whole content is encrypted as one value.
 ## Installation
 ```sh
 cargo install sops-mini-cli                                   # crates.io
-cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.4 sops-mini-cli
+cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.5 sops-mini-cli
 ```
 Packages for Debian 13+ (`.deb`) and RHEL 9+ / Rocky Linux / AlmaLinux (`.rpm`), x86_64 and aarch64, are
 attached to each [GitHub release](https://github.com/rgroux/sops-mini/releases), with their
 `SHA256SUMS`. They install a static binary, the man page (`man sops-mini`) and the bash, zsh and fish
 completions:
 ```sh
-sudo apt install ./sops-mini_0.2.4-1_amd64.deb     # Debian
-sudo dnf install ./sops-mini-0.2.4-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
+sudo apt install ./sops-mini_0.2.5-1_amd64.deb     # Debian
+sudo dnf install ./sops-mini-0.2.5-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
 ```
 
 ## Commands

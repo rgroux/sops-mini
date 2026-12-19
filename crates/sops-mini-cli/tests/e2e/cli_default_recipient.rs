@@ -52,6 +52,40 @@ fn cli_default_recipient() {
     let listed = workspace.run(None, &["recipients", "env.yaml"], &[]);
     assert_eq!(stdout(&listed), format!("{}\n", recipient("age-classic-1")));
 
+    // `SOPS_AGE_KEY` comes first.
+    workspace.write("inline.yaml", CLEAR);
+    let inline = key_text("age-classic-2");
+    let output = workspace.run(
+        Some("age-classic-1"),
+        &["encrypt", "-i", "inline.yaml"],
+        &[("SOPS_AGE_KEY", &inline)],
+    );
+    assert_success(&output);
+    assert!(
+        stderr(&output).contains("SOPS_AGE_KEY,"),
+        "{}",
+        stderr(&output)
+    );
+    let listed = workspace.run(None, &["recipients", "inline.yaml"], &[]);
+    assert_eq!(stdout(&listed), format!("{}\n", recipient("age-classic-2")));
+
+    // A source without any key is passed over.
+    workspace.write(
+        "no-keys.txt",
+        "# no key yet
+",
+    );
+    workspace.write("skip.yaml", CLEAR);
+    let no_keys = workspace.path("no-keys.txt");
+    let output = workspace.run(
+        None,
+        &["encrypt", "-i", "skip.yaml"],
+        &[("SOPS_AGE_KEY_FILE", no_keys.to_str().unwrap())],
+    );
+    assert_success(&output);
+    let listed = workspace.run(None, &["recipients", "skip.yaml"], &[]);
+    assert_eq!(stdout(&listed), format!("{}\n", recipient("age-pq-1")));
+
     // `updatekeys` does not guess: without `.sops.yaml` nor options, it is an error.
     let before = workspace.read("secrets.yaml");
     let output = workspace.run(None, &["updatekeys", "-y", "secrets.yaml"], &[]);

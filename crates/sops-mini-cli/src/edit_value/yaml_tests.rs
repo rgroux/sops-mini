@@ -163,3 +163,82 @@ fn errors_name_the_path() {
         "db.list: not found"
     );
 }
+
+fn edit(document: &str, path: &str, change: &Change) -> Result<String, String> {
+    apply(document, &KeyPath::parse(path).unwrap(), change)
+}
+
+#[test]
+fn document_starts_and_ends() {
+    // A missing final new line is added.
+    assert_eq!(edit("a: 1", "a", &Change::Set(json!(2))).unwrap(), "a: 2\n");
+    assert_eq!(
+        edit("---\na: 1\n", "a", &Change::Set(json!(2))).unwrap(),
+        "---\na: 2\n"
+    );
+    assert_eq!(
+        edit("---\n", "a", &Change::Set(json!(1))).unwrap(),
+        "a: 1\n"
+    );
+    assert_eq!(edit("", "a", &Change::Set(json!(1))).unwrap(), "a: 1\n");
+    assert_eq!(
+        edit("{}\n", "a", &Change::Unset).unwrap_err(),
+        "a: not found"
+    );
+    assert_eq!(
+        edit("- a\n", "a", &Change::Set(json!(1))).unwrap_err(),
+        "the root of the document is not a map"
+    );
+}
+
+#[test]
+fn quoted_keys_and_values() {
+    let document =
+        "\"a b\": 1\n'c': 2\n\"d\\\"e\": 3 # three\nf: 'g # h' # note\ni: \"j\" # note\n";
+    let edited = edit(document, r#"["a b"]"#, &Change::Set(json!(10))).unwrap();
+    assert!(edited.starts_with("a b: 10\n'c': 2\n"), "{edited}");
+    let edited = edit(document, "c", &Change::Unset).unwrap();
+    assert!(edited.starts_with("\"a b\": 1\n\"d"), "{edited}");
+    let edited = edit(document, r#"["d\"e"]"#, &Change::Set(json!(30))).unwrap();
+    assert!(edited.contains("d\"e: 30 # three\n"), "{edited}");
+    // ` #` inside quotes is not a comment.
+    let edited = edit(document, "f", &Change::Set(json!("x"))).unwrap();
+    assert!(edited.contains("f: x # note\n"), "{edited}");
+    let edited = edit(document, "i", &Change::Set(json!("y"))).unwrap();
+    assert!(edited.ends_with("i: y # note\n"), "{edited}");
+}
+
+#[test]
+fn collections_left_empty_and_block_ends() {
+    let edited = edit("a:\n  - x\nb: 1\n", "a[0]", &Change::Unset).unwrap();
+    assert_eq!(edited, "a: []\nb: 1\n");
+    // The blank lines after a block scalar stay.
+    let edited = edit("s: |\n  x\n\nb: 1\n", "s", &Change::Set(json!("y"))).unwrap();
+    assert_eq!(edited, "s: y\n\nb: 1\n");
+}
+
+#[test]
+fn walking_errors() {
+    assert_eq!(
+        set("empty[0]", json!(1)).unwrap_err(),
+        "empty[0]: not found"
+    );
+    assert_eq!(
+        set("db.host[0]", json!(1)).unwrap_err(),
+        "db.host: not a list"
+    );
+}
+
+#[test]
+fn changes_that_cannot_be_written_in_place() {
+    // The anchor would be lost.
+    assert_eq!(
+        edit("a: &x 1\nb: *x\n", "a", &Change::Set(json!(2))).unwrap_err(),
+        "the edited document is not valid YAML (unknown anchor at line 2 column 4)"
+    );
+    // A key that is not a string (here the integer 1) cannot be reached by a path.
+    assert_eq!(
+        edit("1: a\n", "1", &Change::Set(json!("b"))).unwrap_err(),
+        "this change cannot be written in place in this document (use `edit`)"
+    );
+}

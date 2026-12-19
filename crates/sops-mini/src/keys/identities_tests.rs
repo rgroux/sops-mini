@@ -13,3 +13,9 @@ fn keys_are_kept_and_hidden() {
     assert!(!shown.contains("hvs.token"));
     assert!(shown.contains("<1 redacted>"));
 }
+
+#[test]
+fn no_token_is_shown_as_none() {
+    let shown = format!("{:?}", Identities::new());
+    assert!(shown.contains("vault_token: None"), "{shown}");
+}

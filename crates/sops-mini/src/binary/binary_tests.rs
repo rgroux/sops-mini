@@ -90,3 +90,27 @@ fn modified_or_unexpected_files_are_refused() {
         Err(Error::NotSops)
     );
 }
+
+#[test]
+fn data_of_another_kind_is_refused() {
+    let file = encrypt(CONTENT).unwrap();
+    let start = file.find("\"data\": ").unwrap() + 8;
+    let end = start + file[start..].find(",\n").unwrap();
+    let mut number = file.clone();
+    number.replace_range(start..end, "5");
+    let not_text = Binary::metadata(&number)
+        .and_then(|_| decrypt(&number, &key()).map(|_| ()))
+        .unwrap_err();
+    assert!(
+        not_text.to_string().contains("binary data is not a string"),
+        "{not_text}"
+    );
+    let typed = file.replacen(",type:str]", ",type:int]", 1);
+    let error = decrypt(&typed, &key()).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("binary data must have the type str"),
+        "{error}"
+    );
+}

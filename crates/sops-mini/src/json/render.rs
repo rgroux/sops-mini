@@ -35,12 +35,15 @@ fn write_value(out: &mut String, value: &Value, depth: usize) {
     match value {
         Value::Null => out.push_str("null"),
         Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
-        Value::Number(number) => match (number.as_i64(), number.as_u64(), number.as_f64()) {
-            (Some(integer), _, _) => out.push_str(&integer.to_string()),
-            (None, Some(integer), _) => out.push_str(&integer.to_string()),
-            (None, None, Some(float)) => out.push_str(&go_json_float(float)),
-            // Without `arbitrary_precision`, every number is one of the three above.
-            (None, None, None) => out.push_str(&number.to_string()),
+        // As in sops (Go), a number that is not a 64-bit signed integer is a 64-bit float, even an
+        // integer above `i64::MAX`. Without `arbitrary_precision`, `as_f64` always gives one.
+        Value::Number(number) => match number.as_i64() {
+            Some(integer) => out.push_str(&integer.to_string()),
+            None => out.push_str(
+                &number
+                    .as_f64()
+                    .map_or_else(|| number.to_string(), go_json_float),
+            ),
         },
         Value::String(text) => write_string(out, text),
         Value::Array(items) => {

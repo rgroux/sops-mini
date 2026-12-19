@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/sops-mini", "crates/sops-mini-cli", "xtask"]
 
 [workspace.package]
-version = "0.2.4"
+version = "0.2.5"
 edition = "2024"
 # MSRV: highest `rust-version` among the dependencies (aes, ml-kem); checked by CI.
 rust-version = "1.89"
@@ -29,7 +29,7 @@ regex = "1.13.2"
 serde_json = "1.0.157"
 sha2 = { version = "0.11.3", default-features = false }
 # Internal crate: path for development, version for publication on crates.io.
-sops-mini = { path = "crates/sops-mini", version = "0.2.4" }
+sops-mini = { path = "crates/sops-mini", version = "0.2.5" }
 # Constant-time MAC comparison.
 subtle = { version = "2.6.1", default-features = false }
 # Optional, feature "toml": format-preserving TOML (keeps comments).

@@ -24,10 +24,10 @@ impl KeyPath {
         } else {
             dotted(text).map_err(|reason| invalid(&reason))?
         };
+        // Never empty: an empty text is an empty key.
         match steps.first() {
-            None => Err(invalid("empty")),
-            Some(Step::Index(_)) => Err(invalid("the root of a document is a map")),
             Some(Step::Key(_)) => Ok(Self { steps }),
+            _ => Err(invalid("the root of a document is a map")),
         }
     }
 }

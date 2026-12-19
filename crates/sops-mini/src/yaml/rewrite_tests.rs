@@ -113,3 +113,26 @@ fn multi_line_value_followed_by_text_stays_on_one_line() {
     let rendered = render_value(&ClearValue::Str("a\nb\n".to_owned()), 0, true);
     assert_eq!(rendered.as_str(), "\"a\\nb\\n\"");
 }
+
+#[test]
+fn overlapping_or_out_of_range_replacements_are_skipped() {
+    let output = apply(
+        "a: x\nb: y\n",
+        vec![
+            Replacement::new(3..4, "1"),
+            Replacement::new(3..5, "overlapping"),
+            Replacement::new(8..99, "out of range"),
+        ],
+    );
+    assert_eq!(output.as_str(), "a: 1\nb: y\n");
+}
+
+#[test]
+fn a_datetime_is_written_as_a_string() {
+    // TOML only: a YAML file never holds one, but the rendering stays valid YAML.
+    let value = ClearValue::Datetime("1979-05-27T07:32:00Z".to_owned());
+    assert_eq!(
+        render_value(&value, 0, false).as_str(),
+        "\"1979-05-27T07:32:00Z\""
+    );
+}

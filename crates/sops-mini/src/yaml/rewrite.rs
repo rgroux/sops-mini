@@ -83,17 +83,16 @@ fn render_float(number: f64) -> String {
 
 /// Lets `yaml_serde` choose quoting or a literal block, then indents a block under its owner.
 fn render_string(text: &str, owner_indent: usize) -> String {
-    let Ok(rendered) = yaml_serde::to_string(&Value::String(text.to_owned())) else {
-        return double_quoted(text);
-    };
-    let rendered = Zeroizing::new(rendered);
+    let rendered =
+        Zeroizing::new(yaml_serde::to_string(&Value::String(text.to_owned())).unwrap_or_default());
     let rendered = rendered.strip_suffix('\n').unwrap_or(&rendered);
-    if !rendered.contains('\n') {
+    if !rendered.is_empty() && !rendered.contains('\n') {
         return rendered.to_owned();
     }
     let mut lines = rendered.split('\n');
     let header = lines.next().unwrap_or_default();
-    // Anything else than a block (a quoted string folded on several lines) is written on one line.
+    // A failed rendering, or anything else than a block (a quoted string folded on several lines),
+    // is written on one line.
     if !header.starts_with(['|', '>']) {
         return double_quoted(text);
     }

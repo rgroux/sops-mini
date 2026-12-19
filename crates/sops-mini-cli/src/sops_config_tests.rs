@@ -40,6 +40,8 @@ fn first_matching_rule_wins() {
 fn unsupported_rules_are_refused() {
     for rule in [
         "  - pgp: ABCDEF\n",
+        "  - age: age1x\n    pgp: 5\n",
+        "  - age: age1x\n    1: x\n",
         "  - age: age1x\n    encrypted_suffix: _secret\n",
         "  - age: age1x\n    unencrypted_suffix: _clear\n",
         "  - path_regex: '['\n    age: age1x\n",
@@ -51,7 +53,8 @@ fn unsupported_rules_are_refused() {
             "{rule}"
         );
     }
-    let empty_services = "creation_rules:\n  - age: age1x\n    pgp: ''\n    kms: []\n";
+    let empty_services =
+        "creation_rules:\n  - age: age1x\n    pgp: ''\n    kms: []\n    gcp_kms: ~\n";
     assert!(SopsConfig::parse(empty_services, Path::new(".sops.yaml")).is_ok());
 }
 

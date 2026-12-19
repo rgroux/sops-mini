@@ -134,7 +134,13 @@ fn cli_set_unset_json_toml_binary() {
         assert_success(&workspace.run(None, &["encrypt", "-i", "--age", &first, file], &[]));
     }
 
-    assert_success(&workspace.run(key, &["set", "--key", "a.x", "--value", "z", "s.json"], &[]));
+    // One final new line of standard input is removed, with its carriage return.
+    assert_success(&workspace.run_with_input(
+        key,
+        &["set", "--key", "a.x", "--value-stdin", "s.json"],
+        &[],
+        "z\r\n",
+    ));
     assert_success(&workspace.run(key, &["unset", "--key", "b", "s.json"], &[]));
     let decrypted = stdout(&workspace.run(key, &["decrypt", "s.json"], &[]));
     assert_eq!(decrypted, "{\n\t\"a\": {\n\t\t\"x\": \"z\"\n\t}\n}\n");
@@ -146,6 +152,14 @@ fn cli_set_unset_json_toml_binary() {
     ));
     let decrypted = stdout(&workspace.run(key, &["decrypt", "s.toml"], &[]));
     assert_eq!(decrypted, "# Settings\n[db]\npassword = \"new\"\n");
+
+    let output = workspace.run(key, &["set", "--key", "a", "--value", "b", "-"], &[]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("standard input cannot be used"),
+        "{}",
+        stderr(&output)
+    );
 
     let output = workspace.run(key, &["set", "--key", "a", "--value", "b", "s.bin"], &[]);
     assert_eq!(output.status.code(), Some(1));

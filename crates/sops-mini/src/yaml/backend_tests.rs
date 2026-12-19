@@ -153,3 +153,10 @@ fn empty_document_is_the_sops_section_alone() {
     assert!(emptied.starts_with("sops:"), "{emptied}");
     assert_eq!(decrypt_yaml(&emptied).unwrap(), "{}\n");
 }
+
+#[test]
+fn a_document_without_final_new_line_gets_one() {
+    let file = encrypt_yaml("a: 1").unwrap();
+    assert!(file.contains("\nsops:\n"), "{file}");
+    assert_eq!(decrypt_yaml(&file).unwrap(), "a: 1\n");
+}

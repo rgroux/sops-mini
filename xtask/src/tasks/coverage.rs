@@ -53,6 +53,10 @@ fn run(args: &Args) -> Result<()> {
         command
     };
 
+    // The data of earlier runs is removed first: with `--no-report`, cargo-llvm-cov keeps it, and the
+    // binaries of older code would count as code never run.
+    exec(llvm_cov().args(["clean", "--workspace"]))?;
+
     // The tests, once, all of them even after a failure; the reports read their data. A failure is
     // reported once the coverage is shown.
     let mut tests = llvm_cov();

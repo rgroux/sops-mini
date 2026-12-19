@@ -33,6 +33,7 @@ fn invalid_paths() {
         r#"["a"#,
         r#"["a"]x"#,
         "a[0]b",
+        r#"["a\x"]"#,
     ] {
         assert!(KeyPath::parse(text).is_err(), "{text}");
     }

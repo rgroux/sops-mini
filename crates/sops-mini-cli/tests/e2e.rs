@@ -57,6 +57,10 @@ mod cli_key_lookup;
 #[path = "e2e/cli_options.rs"]
 mod cli_options;
 
+// Needs an OpenBao / Vault server (`cargo xtask interop`).
+#[path = "e2e/interop_with_vault_cli.rs"]
+mod interop_with_vault_cli;
+
 // Help and version.
 #[path = "e2e/cli_help.rs"]
 mod cli_help;

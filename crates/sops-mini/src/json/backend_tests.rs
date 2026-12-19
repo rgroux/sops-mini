@@ -127,3 +127,20 @@ fn field(file: &str, name: &str) -> String {
     let end = start + file[start..].find(",\n").unwrap();
     file[start..end].to_owned()
 }
+
+#[test]
+fn integers_above_the_signed_range_are_floats_like_in_sops() {
+    // sops 3.13.3 gives these values back, encrypted or not.
+    let clear = "{\n\t\"big\": 18446744073709551615,\n\t\"big_unencrypted\": 18446744073709551615,\n\t\"mid_unencrypted\": 9007199254740993\n}\n";
+    let recipients = Recipients::new().with_age(recipient("age-classic-1"));
+    let file = encrypt_text::<Json>(clear, &recipients).unwrap();
+    assert!(file.contains(",type:float]"), "{file}");
+    assert!(
+        file.contains("\"big_unencrypted\": 18446744073709552000,"),
+        "{file}"
+    );
+    assert_eq!(
+        decrypt_text::<Json>(&file, &key()).unwrap(),
+        "{\n\t\"big\": 18446744073709552000,\n\t\"big_unencrypted\": 18446744073709552000,\n\t\"mid_unencrypted\": 9007199254740993\n}\n"
+    );
+}

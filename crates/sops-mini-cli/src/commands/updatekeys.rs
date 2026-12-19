@@ -69,6 +69,11 @@ pub(super) fn run(arguments: &Arguments) -> Result<(), CliError> {
     }
 
     // 3. Each file is written atomically; a failure stops, and says what was done.
+    write_all(&changes)
+}
+
+/// Writes the files one after the other; a failure stops, and lists the files updated and left.
+fn write_all(changes: &[Change]) -> Result<(), CliError> {
     for (index, change) in changes.iter().enumerate() {
         if let Err(error) = write(change) {
             report_partial(&changes[..index], &changes[index..]);
@@ -244,3 +249,7 @@ fn confirm() -> Result<bool, CliError> {
         .map_err(stdin_error)?;
     Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
 }
+
+#[cfg(test)]
+#[path = "updatekeys_tests.rs"]
+mod tests;

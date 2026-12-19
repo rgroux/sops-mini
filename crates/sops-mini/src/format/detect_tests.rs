@@ -60,3 +60,9 @@ fn names_round_trip() {
     }
     assert_eq!("YAML".parse::<Format>(), Ok(Format::Yaml));
 }
+
+#[test]
+fn formats_are_shown_by_name() {
+    assert_eq!(Format::Yaml.to_string(), "YAML");
+    assert_eq!(Format::Binary.to_string(), "binary");
+}

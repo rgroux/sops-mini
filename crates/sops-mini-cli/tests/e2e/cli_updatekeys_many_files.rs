@@ -24,6 +24,7 @@ fn cli_updatekeys_many_files() {
     encrypt(&workspace, "secrets/.git/skipped.yaml", "s: 1\n", &first);
     encrypt(&workspace, "secrets/target/skipped.yaml", "s: 1\n", &first);
     workspace.write("secrets/clear.yaml", "clear: yes\n");
+    workspace.write("secrets/vars.env", "A=1\n");
     symlink(
         workspace.path("secrets/a.yaml"),
         workspace.path("secrets/link.yaml"),
@@ -45,6 +46,7 @@ fn cli_updatekeys_many_files() {
         assert_eq!(listed(&workspace, file), format!("{first}\n"), "{file}");
     }
     assert_eq!(workspace.read("secrets/clear.yaml"), "clear: yes\n");
+    assert_eq!(workspace.read("secrets/vars.env"), "A=1\n");
     assert!(
         !stderr(&output).contains("link.yaml"),
         "{}",
@@ -162,4 +164,23 @@ fn cli_updatekeys_many_files() {
             stderr(&output)
         );
     }
+}
+
+#[test]
+fn cli_updatekeys_pattern_in_the_current_directory() {
+    let workspace = Workspace::new();
+    let (first, second) = (recipient("age-classic-1"), recipient("age-classic-2"));
+    encrypt(&workspace, "top.yaml", "t: 1\n", &first);
+    encrypt(&workspace, "sub/below.yaml", "b: 1\n", &first);
+    let output = workspace.run(
+        Some("age-classic-1"),
+        &["updatekeys", "-y", "--add-age", &second, "*.yaml"],
+        &[],
+    );
+    assert_success(&output);
+    assert_eq!(
+        listed(&workspace, "top.yaml"),
+        format!("{first}\n{second}\n")
+    );
+    assert_eq!(listed(&workspace, "sub/below.yaml"), format!("{first}\n"));
 }

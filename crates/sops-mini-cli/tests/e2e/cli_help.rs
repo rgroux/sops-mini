@@ -28,6 +28,12 @@ fn cli_help() {
         assert!(text.contains("--rm-age"), "{arguments:?}");
         assert!(!text.contains("--in-place"), "{arguments:?}");
     }
+    let output = workspace.run(None, &["--bogus"], &[]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("see `sops-mini --help`"),
+        "{output:?}"
+    );
     let output = workspace.run(None, &["decrypt", "--rm-age", "x", "f"], &[]);
     assert_eq!(output.status.code(), Some(2));
     assert!(

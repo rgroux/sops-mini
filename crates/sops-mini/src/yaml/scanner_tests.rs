@@ -370,3 +370,17 @@ fn byte_order_mark_is_skipped() {
     assert_eq!(document.scalars[0].path, ["a"]);
     assert_eq!(&source[document.scalars[0].span.clone()], "1");
 }
+
+#[test]
+fn map_value_on_the_line_after_its_key() {
+    let source = "a:\n  plain value\nb: 1\n";
+    let document = scan(source).unwrap();
+    let paths: Vec<_> = document
+        .scalars
+        .iter()
+        .map(|scalar| additional_data(&scalar.path))
+        .collect();
+    assert_eq!(paths, ["a:", "b:"]);
+    let oracle: Value = yaml_serde::from_str(source).unwrap();
+    assert_eq!(oracle["a"].as_str(), Some("plain value"));
+}

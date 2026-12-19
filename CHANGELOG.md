@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-19
+
 ### Changed
 
 - Command line: `sops-mini --help` (or `-h`, or no argument) shows the list of the
@@ -13,6 +15,13 @@ All notable changes are documented here. The format follows
   help of every command one after the other, which was long and repeated the common
   options. `sops-mini COMMAND --help` still shows the options, rules and examples of
   one command.
+
+### Fixed
+
+- JSON: a number above the range of 64-bit signed integers, left clear (`_unencrypted`), is written
+  as a 64-bit float, as sops does, instead of exactly: the decrypted documents of sops-mini and sops
+  are the same again.
+- Command line: `set` on a YAML document holding only `---` failed (`not a map`).
 
 ## [0.2.4] - 2026-12-19
 
@@ -94,7 +103,8 @@ after a complete refactor of the code: its API is not compatible with 0.1.x.
 - `.deb` and `.rpm` packages for Debian 13+ and RHEL 9+ (x86_64 and aarch64), with a man page and
   bash, zsh and fish completions, built by `cargo xtask dist` and attached to each GitHub release.
 
-[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/rgroux/sops-mini/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/rgroux/sops-mini/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/rgroux/sops-mini/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/rgroux/sops-mini/compare/v0.2.1...v0.2.2

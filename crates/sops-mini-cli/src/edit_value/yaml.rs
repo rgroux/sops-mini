@@ -458,12 +458,10 @@ fn render(value: &serde_json::Value, column: usize) -> Result<String, String> {
 
 /// The edited text must parse to the original document with exactly this change.
 fn check(original: &str, edited: &str, steps: &[Step], change: &Change) -> Result<(), String> {
-    let parse = |text: &str| {
-        if text.trim().is_empty() {
-            Ok(Yaml::Mapping(yaml_serde::Mapping::new()))
-        } else {
-            yaml_serde::from_str::<Yaml>(text).map_err(|error| error.to_string())
-        }
+    // An empty document (nothing, or only `---`) is an empty map.
+    let parse = |text: &str| match yaml_serde::from_str::<Yaml>(text) {
+        Ok(Yaml::Null) => Ok(Yaml::Mapping(yaml_serde::Mapping::new())),
+        parsed => parsed.map_err(|error| error.to_string()),
     };
     let mut expected = parse(original)?;
     let change = match change {

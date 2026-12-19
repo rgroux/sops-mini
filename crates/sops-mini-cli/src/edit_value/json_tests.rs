@@ -32,3 +32,30 @@ fn json_set_and_unset_keep_the_key_order() {
         "z: not found"
     );
 }
+
+#[test]
+fn json_paths_through_lists() {
+    let document = "{\"list\": [{\"k\": 1}, 2], \"n\": null}";
+    let edited = run(document, "list[0].k", &Change::Set(json!(5))).unwrap();
+    assert!(edited.contains("\"k\": 5"), "{edited}");
+    // A null value is replaced by the maps of the path.
+    let edited = run(document, "n.a", &Change::Set(json!(1))).unwrap();
+    assert!(edited.contains("\"n\": {\n    \"a\": 1\n  }"), "{edited}");
+    assert_eq!(
+        run(document, "list[2]", &Change::Set(json!(1))).unwrap_err(),
+        "list[2]: not found"
+    );
+    assert_eq!(
+        run(document, "list[1][0]", &Change::Set(json!(1))).unwrap_err(),
+        "list[1]: not a list"
+    );
+    assert_eq!(
+        run(document, "missing.k", &Change::Unset).unwrap_err(),
+        "missing: not found"
+    );
+    assert!(
+        run("[1]", "a", &Change::Unset)
+            .unwrap_err()
+            .contains("not a map"),
+    );
+}

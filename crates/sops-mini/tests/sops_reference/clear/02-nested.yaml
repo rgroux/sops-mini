@@ -1,0 +1,11 @@
+# crates/sops-mini/tests/sops_reference/clear/02-nested.yaml
+ldap:
+  url: ldaps://ldap.example.org
+  bind_dn: cn=salt,dc=example,dc=org
+  bind_password: bind-secret
+oidc:
+  keycloak:
+    client_id: my-app
+    client_secret: oidc-secret
+    scopes:
+      openid: required

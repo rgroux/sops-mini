@@ -1,0 +1,6 @@
+# unwrap/expect/panic are denied in library and CLI code, but allowed in tests.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+# Product names allowed in docs without backticks ("..." keeps clippy's default list).
+doc-valid-idents = ["OpenBao", ".."]

@@ -1,0 +1,9 @@
+# crates/sops-mini/tests/sops_reference/clear/05-empty.yaml
+empty_string: ""
+empty_single_quoted: ""
+null_implicit: null
+null_explicit: null
+null_tilde: null
+empty_map: {}
+empty_list: []
+not_empty: value

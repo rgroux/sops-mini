@@ -1,0 +1,5 @@
+# crates/sops-mini/tests/sops_reference/clear/01-flat.yaml
+greeting: hello
+user: my-app
+password: s3cret-P@ss
+url: https://example.org/path?query=1

@@ -1,0 +1,67 @@
+[package]
+name = "sops-mini-cli"
+description = "Command-line tool for SOPS-compatible YAML, JSON and binary files with age and OpenBao / Vault Transit keys"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "README.md"
+documentation = "https://github.com/rgroux/sops-mini/blob/master/docs/cli.md"
+keywords = ["sops", "age", "secrets", "encryption", "cli"]
+categories = ["command-line-utilities", "cryptography"]
+# Only sources, readme and license go into the published package (no end-to-end tests).
+include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE"]
+
+[[bin]]
+name = "sops-mini"
+path = "src/main.rs"
+# The library has the same name: no rustdoc for the binary, avoids an output file collision.
+doc = false
+
+[dependencies]
+lexopt.workspace = true
+regex.workspace = true
+sops-mini = { workspace = true, features = ["toml", "vault"] }
+yaml_serde.workspace = true
+zeroize.workspace = true
+
+[lints]
+workspace = true
+
+# Packages of `cargo xtask dist` (static musl binary, built with cargo-zigbuild): `.deb` with cargo-deb,
+# `.rpm` with cargo-generate-rpm. Asset paths are relative to this crate; `target/release` is
+# rewritten by the tools to the target and profile being packaged.
+[package.metadata.deb]
+name = "sops-mini"
+section = "utils"
+priority = "optional"
+# Static binary: no shared library to depend on.
+depends = ""
+extended-description = """\
+SOPS-compatible encryption of YAML, JSON and binary files with age (classic and post-quantum) and \
+OpenBao / Vault Transit keys. Files are readable and editable by sops, and the reverse."""
+assets = [
+    ["target/release/sops-mini", "usr/bin/", "755"],
+    ["packaging/sops-mini.1", "usr/share/man/man1/", "644"],
+    ["packaging/completions/sops-mini.bash", "usr/share/bash-completion/completions/sops-mini", "644"],
+    ["packaging/completions/_sops-mini", "usr/share/zsh/vendor-completions/", "644"],
+    ["packaging/completions/sops-mini.fish", "usr/share/fish/vendor_completions.d/", "644"],
+    ["README.md", "usr/share/doc/sops-mini/", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "sops-mini"
+summary = "SOPS-compatible encryption of YAML, JSON and binary files with age and OpenBao / Vault keys"
+# Static binary: no shared library to require.
+auto-req = "no"
+assets = [
+    { source = "target/release/sops-mini", dest = "/usr/bin/sops-mini", mode = "755" },
+    { source = "packaging/sops-mini.1", dest = "/usr/share/man/man1/sops-mini.1", mode = "644", doc = true },
+    { source = "packaging/completions/sops-mini.bash", dest = "/usr/share/bash-completion/completions/sops-mini", mode = "644" },
+    { source = "packaging/completions/_sops-mini", dest = "/usr/share/zsh/site-functions/_sops-mini", mode = "644" },
+    { source = "packaging/completions/sops-mini.fish", dest = "/usr/share/fish/vendor_completions.d/sops-mini.fish", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/sops-mini/README.md", mode = "644", doc = true },
+    { source = "LICENSE", dest = "/usr/share/licenses/sops-mini/LICENSE", mode = "644", doc = true },
+]

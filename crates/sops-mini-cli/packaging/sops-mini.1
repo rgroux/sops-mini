@@ -1,0 +1,105 @@
+.TH SOPS-MINI 1 "" "sops-mini" "User Commands"
+.SH NAME
+sops-mini \- SOPS-compatible encryption of YAML, JSON and binary files with age and OpenBao / Vault Transit keys
+.SH SYNOPSIS
+.B sops-mini
+.I COMMAND
+[\fIOPTIONS\fR]
+.I FILE
+.SH DESCRIPTION
+.B sops-mini
+replaces the
+.BR sops (1)
+command for YAML, JSON and binary files, with age (classic and post-quantum) and OpenBao / Vault
+Transit keys only. Files are compatible with sops in both directions. TOML files are also supported
+(sops-mini extension, not readable by sops). Like sops, a file whose name does not end with
+.IR .yaml ,
+.IR .yml ,
+.IR .json ,
+.IR .toml ,
+.I .env
+or
+.I .ini
+is a binary file: its whole content is encrypted as one value.
+.SH COMMANDS
+.TP
+.B decrypt
+Decrypt a file (standard output, or \fB\-i\fR in place).
+.TP
+.B edit
+Edit a file in \fB$SOPS_EDITOR\fR / \fB$EDITOR\fR and encrypt it back with the same data key;
+creates the file if missing.
+.TP
+.B encrypt
+Encrypt a clear file (standard output, or \fB\-i\fR in place).
+.TP
+.B recipients
+List the recipients of a file.
+.TP
+.B updatekeys
+Set the recipients of a file from \fI.sops.yaml\fR.
+.SH OPTIONS
+.TP
+.BI \-\-age " KEYS"
+age recipients, comma-separated (age1\&... or age1pq1\&...).
+.TP
+.B \-\-allow\-mixed\-pq
+Allow post-quantum and classic age recipients in one file.
+.TP
+.BI \-\-config " FILE"
+\fI.sops.yaml\fR to use (default: searched from the current directory).
+.TP
+.BI \-\-encrypted\-regex " REGEX"
+New files: encrypt only the values with a key matching \fIREGEX\fR.
+.TP
+.BR \-h ", " \-\-help
+Show the help.
+.TP
+.BR \-i ", " \-\-in\-place
+Write the result to \fIFILE\fR instead of standard output.
+.TP
+.BI \-\-input\-type " TYPE"
+yaml, json, toml or binary (default: from the file name).
+.TP
+.BI \-\-output\-type " TYPE"
+Same as the input type (no conversion between formats).
+.TP
+.BI \-\-unencrypted\-regex " REGEX"
+New files: leave clear the values with a key matching \fIREGEX\fR.
+.TP
+.BI \-\-vault\-transit " URIS"
+OpenBao / Vault Transit keys, comma-separated
+(\fIhttps://openbao:8200/v1/transit/keys/name\fR).
+.TP
+.BR \-V ", " \-\-version
+Show the version.
+.TP
+.BR \-y ", " \-\-yes
+updatekeys: do not ask for confirmation.
+.SH ENVIRONMENT
+.TP
+.B SOPS_AGE_KEY
+age identities, one per line.
+.TP
+.B SOPS_AGE_KEY_FILE
+File of age identities. Without these two variables, the identities are read from
+\fI$XDG_CONFIG_HOME/sops/age/keys.txt\fR (default \fI~/.config/sops/age/keys.txt\fR).
+.TP
+.BR BAO_TOKEN ", " VAULT_TOKEN
+OpenBao / Vault token, in this order; else \fI~/.vault-token\fR (written by \fBbao login\fR).
+.TP
+.BR SOPS_EDITOR ", " EDITOR
+Editor of the \fBedit\fR command (default: \fBvi\fR).
+.SH EXIT STATUS
+0 on success, 1 on an error, 2 on invalid arguments.
+.SH EXAMPLES
+.nf
+sops-mini encrypt -i secrets.yaml
+sops-mini decrypt secrets.yaml
+sops-mini edit secrets.yaml
+sops-mini updatekeys -y secrets.yaml
+.fi
+.SH SEE ALSO
+.BR sops (1),
+.BR age (1),
+.BR bao (1)

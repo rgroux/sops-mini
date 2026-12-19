@@ -1,0 +1,51 @@
+[package]
+name = "sops-mini"
+description = "SOPS-compatible encryption of YAML, JSON and binary files with age (classic and post-quantum) and OpenBao / Vault Transit keys"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "README.md"
+documentation = "https://docs.rs/sops-mini"
+keywords = ["sops", "age", "secrets", "encryption", "yaml"]
+categories = ["cryptography", "config"]
+# Only sources, readme and license go into the published package: no tests, reference files nor test
+# keys (the unit tests that read `tests/` only build under `cfg(test)`, in the repository).
+include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE"]
+
+[features]
+# JSON is a sops format: on by default.
+default = ["json"]
+json = ["dep:serde_json"]
+# TOML support (sops-mini extension: files not readable by sops).
+toml = ["dep:toml_edit"]
+# OpenBao / Vault Transit key wrapping.
+vault = ["dep:ureq", "dep:serde_json"]
+
+[dependencies]
+aes-gcm.workspace = true
+age.workspace = true
+base64.workspace = true
+getrandom.workspace = true
+regex.workspace = true
+# `preserve_order` keeps the keys of JSON objects in document order (sops keeps them too).
+serde_json = { workspace = true, optional = true, features = ["preserve_order"] }
+sha2.workspace = true
+subtle.workspace = true
+toml_edit = { workspace = true, optional = true }
+ureq = { workspace = true, optional = true }
+yaml_serde.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+targets = ["x86_64-unknown-linux-gnu"]
+rustdoc-args = ["--cfg", "docsrs"]
+
+[lints]
+workspace = true

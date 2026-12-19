@@ -1,0 +1,20 @@
+{
+  "string": "salt",
+  "empty": "",
+  "integer": 5432,
+  "negative": -5,
+  "big_integer": 9007199254740993,
+  "beyond_64_bits": 18446744073709551616,
+  "float": 1.5,
+  "integral_float": 1.0,
+  "tiny_float": 1e-7,
+  "large_float": 1e21,
+  "negative_zero": -0.0,
+  "enabled": true,
+  "disabled": false,
+  "nothing": null,
+  "escapes": "<a&b> \"quoted\" back\\slash\nnew line\ttab",
+  "unicode": "é ñ 中文 😀  ",
+  "token_unencrypted": "clear",
+  "group_unencrypted": {"kept": 1, "list": ["clear"]}
+}

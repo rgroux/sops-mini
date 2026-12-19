@@ -1,0 +1,17 @@
+# Configuration with secrets and plain settings
+db:
+    # primary
+    host: db.local
+    port: 5432
+    password: s3cret
+    replicas:
+        - host: replica-1
+          password: r1
+        # second replica
+        - host: replica-2
+          password: r2
+api:
+    url: https://api.local
+    token: abc123
+mydb_settings:
+    pool: 10

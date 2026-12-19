@@ -1,0 +1,9 @@
+# crates/sops-mini/tests/sops_reference/clear/09-unencrypted-suffix.yaml
+secret: encrypted-value
+public_unencrypted: clear-value
+section:
+  secret: nested-encrypted
+  note_unencrypted: nested-clear
+tree_unencrypted:
+  inner: stays-clear
+  number: 12

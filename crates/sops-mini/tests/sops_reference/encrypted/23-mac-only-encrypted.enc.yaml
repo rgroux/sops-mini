@@ -1,0 +1,32 @@
+# Configuration with secrets and plain settings
+db:
+    host: db.local # primary
+    port: 5432
+    password: ENC[AES256_GCM,data:QqqecBnk,iv:on7tIVzRVUBLoh5rp0ZDQxDudcEdeYlgRQVLoDLMNnM=,tag:WzSrEXj4mjlVF6dBqK9gqw==,type:str]
+    replicas:
+        - host: replica-1
+          password: ENC[AES256_GCM,data:YGA=,iv:jgCreVraVYETPLjCaiY3oaDlDRTjhnAYJwxjwB22gzI=,tag:HzGuP+deSFSQnmm09E0hJA==,type:str]
+        # second replica
+        - host: replica-2
+          password: ENC[AES256_GCM,data:QwE=,iv:uJJDlDG9UY8xSIH0t3Eb6K64DDSRXRua2NK1K1t+1ms=,tag:xZwuXHM4gG7xBTbk0kqHPw==,type:str]
+api:
+    url: https://api.local
+    token: ENC[AES256_GCM,data:KImmnwk5,iv:2RN6AqL0Bbhn2WAt2VTriZR5aqPFUb7Reybp7a66aS0=,tag:lch9hYGwFCNpQx9e90JJZA==,type:str]
+mydb_settings:
+    pool: 10
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBCaFhwS25EVjB4dEVoUEZ4
+            Q0kxaUE1VDFyNjdNOVZWUnN0dk1uSGk4V1dBClRaVzZwOEJRZ3ZWQ1owcU5veHBV
+            eVdESjdVemlnZDFTQVJZdU5DV0FHNmsKLS0tICswV1dydGxyOFNVT2dMTElYdHhR
+            eHh1OFQrc3J2ek4vU3RtZkVmdm83UXMK9+D6orHur7OeLBeQVgN93wMmXnKdIHN2
+            gZs4IP54eEtPMmJSGWiAgIhmC8li9JuJrwJTpyx2+dz8n4tIvT/SZA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1z9kzel7wesu8f8g9cq5zltyu2tg8k4kuh9clwne9slmsvf2v9qlqz992uw
+    encrypted_regex: ^(password|token)$
+    lastmodified: "2026-12-18T22:51:00Z"
+    mac: ENC[AES256_GCM,data:Ix8HxUXYGkzBGmRl9VoIn1kD9hfHGgwhHfbCf2KgJ6ROrVrgYI5hDqYiY3UkJmxe1FbrCefW0nRI+3hvtK0ouFxg3HdBFYoJvjNbqB7sEVaSbYoOzuROnI3zh+xEBcbGpApJMKlixUVeGLOTbQrzqxOFACYiYrn4sOfopWdQ+5A=,iv:EFNNBw/A8LTlJPPwzdMhp46uwn2Q6N/u9e2Rb+MICo4=,tag:kwoBxMvLLjZCdLd/cUY71Q==,type:str]
+    mac_only_encrypted: true
+    version: 3.13.3

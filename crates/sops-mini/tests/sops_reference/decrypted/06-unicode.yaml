@@ -1,0 +1,7 @@
+# crates/sops-mini/tests/sops_reference/clear/06-unicode.yaml
+french: 'Mot de passe : élève, garçon, œuvre'
+german: Größe und Übermaß
+japanese: 日本語のテキスト
+emoji: "\U0001F510 secret \U0001F5DD️"
+clé_unicode: valeur
+quoted_escapes: "tab\there, quote \" and backslash \\"

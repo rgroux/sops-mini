@@ -1,0 +1,88 @@
+# Checks on every push to any branch, and on pull requests from forks, on Gitea (GitHub:
+# .github/workflows/ci.yml). Releases are published from GitHub only.
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  MSRV: "1.89"
+  SOPS_VERSION: "3.13.3"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # A pull request from a branch of this repository already ran on its push: only forks run here.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Verify (fmt, clippy, tests, docs; workspace and library alone)
+        run: cargo xtask verify
+      - name: Package check for crates.io
+        run: cargo xtask publish-check
+
+  msrv:
+    runs-on: ubuntu-latest
+    # A pull request from a branch of this repository already ran on its push: only forks run here.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.MSRV }}
+      # "+MSRV" overrides rust-toolchain.toml; dev-dependencies and xtask are not part of the MSRV promise.
+      - run: cargo +${MSRV} check --workspace --exclude xtask --all-features --lib --bins
+
+  deny:
+    runs-on: ubuntu-latest
+    # A pull request from a branch of this repository already ran on its push: only forks run here.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      # Installs cargo-deny into .tools/ when the runner has none.
+      - run: cargo xtask deny
+
+  interop:
+    # Tests marked #[ignore]: they need the real sops binary and an OpenBao server.
+    needs: check
+    runs-on: ubuntu-latest
+    services:
+      openbao:
+        image: ghcr.io/openbao/openbao:2.7.4
+        env:
+          BAO_DEV_ROOT_TOKEN_ID: ci-root-token
+          BAO_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    env:
+      BAO_ADDR: http://openbao:8200
+      BAO_TOKEN: ci-root-token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install sops (checksum verified)
+        run: |
+          mkdir -p .tools
+          base="https://github.com/getsops/sops/releases/download/v${SOPS_VERSION}"
+          asset="sops-v${SOPS_VERSION}.linux.amd64"
+          curl -fsSL -o ".tools/${asset}" "${base}/${asset}"
+          curl -fsSL -o .tools/checksums.txt "${base}/sops-v${SOPS_VERSION}.checksums.txt"
+          (cd .tools && grep " ${asset}\$" checksums.txt | sha256sum -c -)
+          mv ".tools/${asset}" .tools/sops
+          chmod +x .tools/sops
+      - name: Prepare OpenBao Transit
+        run: |
+          for attempt in $(seq 30); do
+            curl -fsS "${BAO_ADDR}/v1/sys/health" >/dev/null && break
+            sleep 1
+          done
+          curl -fsS -H "X-Vault-Token: ${BAO_TOKEN}" -X POST -d '{"type":"transit"}' \
+            "${BAO_ADDR}/v1/sys/mounts/transit"
+          curl -fsS -H "X-Vault-Token: ${BAO_TOKEN}" -X POST "${BAO_ADDR}/v1/transit/keys/sops"
+      - name: Interoperability tests
+        run: cargo xtask interop --sops "$PWD/.tools/sops"

@@ -1,0 +1,17 @@
+# crates/sops-mini/tests/sops_reference/clear/04-types.yaml
+int_positive: 42
+int_negative: -7
+int_zero: 0
+int_large: 9007199254740993
+float_simple: 3.14
+float_one: 1.0
+float_tenth: 0.1
+float_negative: -2.5
+float_exponent: 1e10
+float_small: 1.5e-7
+float_large: 1.7976931348623157e308
+bool_true: true
+bool_false: false
+string_true: "true"
+string_number: "42"
+string_float: "1.0"

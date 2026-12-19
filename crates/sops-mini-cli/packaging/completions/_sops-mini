@@ -1,0 +1,29 @@
+#compdef sops-mini
+
+_sops-mini() {
+    local -a commands
+    commands=(
+        'decrypt:Decrypt a file'
+        'edit:Edit a file in $SOPS_EDITOR / $EDITOR (creates it if missing)'
+        'encrypt:Encrypt a clear file'
+        'recipients:List the recipients of a file'
+        'updatekeys:Set the recipients of a file from .sops.yaml'
+    )
+    _arguments -s \
+        '--age=[age recipients, comma-separated]:keys' \
+        '--allow-mixed-pq[allow post-quantum and classic age recipients in one file]' \
+        '--config=[.sops.yaml to use]:file:_files' \
+        '--encrypted-regex=[new files: encrypt only the values with a key matching REGEX]:regex' \
+        '(- *)'{-h,--help}'[show the help]' \
+        '(-i --in-place)'{-i,--in-place}'[write the result to FILE instead of standard output]' \
+        '--input-type=[input type]:type:(yaml json toml binary)' \
+        '--output-type=[output type]:type:(yaml json toml binary)' \
+        '--unencrypted-regex=[new files: leave clear the values with a key matching REGEX]:regex' \
+        '--vault-transit=[OpenBao / Vault Transit keys, comma-separated]:uris' \
+        '(- *)'{-V,--version}'[show the version]' \
+        '(-y --yes)'{-y,--yes}'[updatekeys: do not ask for confirmation]' \
+        '1:command:{_describe command commands}' \
+        '2:file:_files'
+}
+
+_sops-mini "$@"

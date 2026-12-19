@@ -1,0 +1,3 @@
+{"ldap": {"bind_dn": "cn=salt,dc=example", "bind_password": "s3cret", "servers": ["ldap1", "ldap2"]},
+ "masters": [{"name": "master-1", "token": "token-1"}, {"name": "master-2", "token": "token-2", "tags": []}],
+ "empty_object": {}, "empty_list": [], "matrix": [[1, 2], [3, [4, {"deep": "x"}]]]}

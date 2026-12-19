@@ -1,0 +1,155 @@
+//! Unit tests of the YAML backend. Whole files are covered by the end-to-end tests.
+
+use super::{Yaml, data_scalars};
+use crate::test_support::{
+    decrypt_text, encrypt_text, identity, recipient, reencrypt_text, reference,
+};
+use crate::yaml::scanner::scan;
+use crate::{Error, Identities, Recipients};
+
+fn classic_1() -> Recipients {
+    Recipients::new().with_age(recipient("age-classic-1"))
+}
+
+fn key() -> Identities {
+    Identities::new().with_age(identity("age-classic-1"))
+}
+
+fn encrypt_yaml(clear: &str) -> Result<String, Error> {
+    encrypt_text::<Yaml>(clear, &classic_1())
+}
+
+fn decrypt_yaml(source: &str) -> Result<String, Error> {
+    decrypt_text::<Yaml>(source, &key())
+}
+
+// Encryption.
+
+#[test]
+fn values_are_encrypted_comments_and_layout_kept() {
+    let clear = "# header\na: 1 # trailing\nb:\n  c: text\n  empty: \"\"\n  nothing:\npublic_unencrypted: clear\n";
+    let encrypted = encrypt_yaml(clear).unwrap();
+    let lines: Vec<&str> = encrypted.lines().collect();
+    assert_eq!(lines[0], "# header");
+    assert!(
+        lines[1].starts_with("a: ENC[AES256_GCM,") && lines[1].ends_with(",type:int] # trailing")
+    );
+    assert_eq!(lines[2], "b:");
+    assert!(lines[3].starts_with("  c: ENC[AES256_GCM,") && lines[3].ends_with(",type:str]"));
+    assert_eq!(lines[4], "  empty: \"\"");
+    assert_eq!(lines[5], "  nothing:");
+    assert_eq!(lines[6], "public_unencrypted: clear");
+    assert_eq!(lines[7], "sops:");
+    assert_eq!(decrypt_yaml(&encrypted).unwrap(), clear);
+}
+
+#[test]
+fn comment_on_a_block_header_is_kept() {
+    let encrypted = encrypt_yaml("key: | # about the key\n  line 1\n  line 2\nnext: 1\n").unwrap();
+    assert!(
+        encrypted
+            .lines()
+            .next()
+            .unwrap()
+            .ends_with(",type:str] # about the key")
+    );
+    assert_eq!(
+        decrypt_yaml(&encrypted).unwrap(),
+        "key: \"line 1\\nline 2\\n\" # about the key\nnext: 1\n"
+    );
+}
+
+#[test]
+fn reencrypt_keeps_the_layout() {
+    let encrypted = encrypt_yaml("# note\na: 1\n").unwrap();
+    let edited = reencrypt_text::<Yaml>(&encrypted, "# note\na: 2\n", &key()).unwrap();
+    assert_eq!(decrypt_yaml(&edited).unwrap(), "# note\na: 2\n");
+}
+
+#[test]
+fn already_encrypted_document_is_refused() {
+    let encrypted = encrypt_yaml("a: 1\n").unwrap();
+    assert_eq!(encrypt_yaml(&encrypted), Err(Error::AlreadyEncrypted));
+}
+
+// Decryption.
+
+#[test]
+fn metadata_values_are_not_data() {
+    let document = scan("a: 1\nsops:\n    version: 3.13.3\n").unwrap();
+    assert_eq!(data_scalars(&document).count(), 1);
+}
+
+#[test]
+fn clear_value_on_an_encrypted_path_is_refused() {
+    let source = reference("encrypted/01-flat.enc.yaml").replacen(
+        "greeting: ENC[",
+        "greeting: hello\nx: ENC[",
+        1,
+    );
+    assert_eq!(
+        decrypt_yaml(&source).err(),
+        Some(Error::Corrupted {
+            path: "greeting".to_owned(),
+            reason: "value is not encrypted".to_owned()
+        })
+    );
+}
+
+#[test]
+fn value_moved_to_another_key_fails_authentication() {
+    let source = reference("encrypted/01-flat.enc.yaml").replacen("user: ", "renamed: ", 1);
+    assert_eq!(
+        decrypt_yaml(&source).err(),
+        Some(Error::Corrupted {
+            path: "renamed".to_owned(),
+            reason: "authentication failed".to_owned()
+        })
+    );
+}
+
+#[test]
+fn error_never_quotes_a_value_that_looks_encrypted() {
+    let source = reference("encrypted/01-flat.enc.yaml").replacen(
+        "greeting: ENC[AES256_GCM,",
+        "greeting: ENC[my secret,",
+        1,
+    );
+    let error = decrypt_yaml(&source).unwrap_err();
+    assert!(!error.to_string().contains("secret"), "{error}");
+}
+
+#[test]
+fn clear_comments_are_kept_as_they_are() {
+    let source = reference("encrypted/01-flat.enc.yaml").replacen(
+        "greeting:",
+        "# added by hand\ngreeting:",
+        1,
+    );
+    let clear = decrypt_yaml(&source).unwrap();
+    assert!(clear.contains("# added by hand\ngreeting: hello\n"));
+}
+
+// Empty document.
+
+#[test]
+fn empty_document_is_the_sops_section_alone() {
+    for (clear, decrypted) in [
+        ("{}\n", "{}\n"),
+        ("{ }", "{}\n"),
+        ("# about\n{} # nothing yet\n", "# about\n{}\n"),
+    ] {
+        let encrypted = encrypt_yaml(clear).unwrap();
+        let before_sops = &encrypted[..encrypted.find("sops:").unwrap()];
+        assert!(!before_sops.contains("{}"), "{clear:?}: {encrypted}");
+        assert_eq!(decrypt_yaml(&encrypted).unwrap(), decrypted, "{clear:?}");
+    }
+
+    // Filled, then emptied again: the data key is kept and the file stays valid.
+    let empty = encrypt_yaml("{}\n").unwrap();
+    let filled = reencrypt_text::<Yaml>(&empty, "a: 1\n", &key()).unwrap();
+    assert_eq!(decrypt_yaml(&filled).unwrap(), "a: 1\n");
+    let emptied = reencrypt_text::<Yaml>(&filled, "{}\n", &key()).unwrap();
+    assert!(emptied.starts_with("sops:"), "{emptied}");
+    assert_eq!(decrypt_yaml(&emptied).unwrap(), "{}\n");
+}

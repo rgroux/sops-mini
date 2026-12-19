@@ -1,0 +1,19 @@
+# crates/sops-mini/tests/sops_reference/clear/03-lists.yaml
+scalars:
+    - first
+    - second
+    - 3
+maps:
+    - name: master-1
+      token: token-1
+    - name: master-2
+      token: token-2
+nested_lists:
+    - - a
+      - b
+    - - c
+servers:
+    primary:
+        hosts:
+            - salt1.example.org
+            - salt2.example.org

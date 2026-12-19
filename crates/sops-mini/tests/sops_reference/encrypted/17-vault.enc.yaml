@@ -1,0 +1,22 @@
+#ENC[AES256_GCM,data:8YNx2SKZQRVrGcuqhUaFDvdXmWOshvntKIT1zxqOmeFsaIbERQFEK4K50ddHDzsB1SVb2yziTKZHm1k=,iv:VwVlPwC2qRu2f0qbV76InRYl3u9IxNfmRu1XPng0NTI=,tag:XfLIySEXdGpwApA8RGewNw==,type:comment]
+ldap:
+    url: ENC[AES256_GCM,data:0pkDh9Q7fBJ2t6xg0DTQj8pYqYyeylmG,iv:IGvmB6FWMvfDK9BXy4BVCcAZFsf7UaC73DqSruYV+yo=,tag:QlOLqYcndvZCwMTBLwaiag==,type:str]
+    bind_dn: ENC[AES256_GCM,data:W+PB2O/ChyIfk57KTitFCRlp25ae0wW95g==,iv:gx9L9Dl5IyWjTaLdps8IeIZ9bZ52OB/3cmTApvFJknQ=,tag:zWDmESilZQThgsABaxlGhA==,type:str]
+    bind_password: ENC[AES256_GCM,data:8fSK0J2/cLFlwjE=,iv:BllxqiL/EhV3+2EpcVpZoqb+KdDuGY20xkDhaOPfGDk=,tag:yztSWhYZQn1IQesfL+CIGQ==,type:str]
+oidc:
+    keycloak:
+        client_id: ENC[AES256_GCM,data:eKBuMGzC,iv:TL3TqDrfB7wlJJ7B6n17G19m1XdWOBDVwIjg26o/daM=,tag:awplaF0sJsCtPxrK5VeC0A==,type:str]
+        client_secret: ENC[AES256_GCM,data:GeST/GpTtaEJ3dw=,iv:ayEvsVy4q1iESZGqTji/1E40ttjw6et2s2gZaGmchkg=,tag:6V8tpt071eb7i5Z5EE684A==,type:str]
+        scopes:
+            openid: ENC[AES256_GCM,data:56vMpfK4hTs=,iv:vqEFA8Dg9fBcL24XVuvDmvAQN3Z7qGV8+0WpM94OUB0=,tag:yesliYtBINwubM9/lEyJOw==,type:str]
+sops:
+    hc_vault:
+        - created_at: "2026-12-18T22:51:01Z"
+          enc: vault:v1:c29wczpaV214REtReTdPaWJ0WGEwZVBPSXlHbFdiTUUzMkJKcW9sVC9sTEgzWTFnPQ==
+          engine_path: transit
+          key_name: sops
+          vault_address: http://127.0.0.1:8299
+    lastmodified: "2026-12-18T22:51:01Z"
+    mac: ENC[AES256_GCM,data:q3JimshYzUc2OD+i80GIAe7mZ/1s+B7lbhyqsgqvrz05uwSZfTEIjxqBak3CiRZOHZNbCJMUm/g7+dfSOynxykSKpXqizcC8S3Kult2kEZj5I6+PiBF0/Iw3mpNMVQ8uIAIOgru9qZcFGYQR6IcA+i3WLFyKBfmb0tBORz1MkHM=,iv:LaH8gw9mXT9pTQuXR9TGy7gwGhBOXCCxLQ9nwmzx8ic=,tag:45XW6yQal+mqq4BFQp6oJw==,type:str]
+    unencrypted_suffix: _unencrypted
+    version: 3.13.3

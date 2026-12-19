@@ -1,0 +1,15 @@
+# crates/sops-mini/tests/sops_reference/clear/07-multiline.yaml
+literal: |
+  line one
+  line two
+literal_strip: |-
+  no final newline
+  second line
+folded: >
+  folded text
+  on two lines
+double_quoted_newline: "first\nsecond"
+private_key: |
+  -----BEGIN OPENSSH PRIVATE KEY-----
+  b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
+  -----END OPENSSH PRIVATE KEY-----

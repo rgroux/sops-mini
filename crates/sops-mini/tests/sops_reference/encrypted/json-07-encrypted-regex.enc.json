@@ -1,0 +1,50 @@
+{
+	"ldap": {
+		"bind_dn": "cn=salt,dc=example",
+		"bind_password": "ENC[AES256_GCM,data:Gs2HRvGj,iv:Koq08L+tyT3GahUre5UgjWHG0D1VDP+HKvPUO0TJ6Q0=,tag:M45LzE3bwBh0ZLM6eEobxA==,type:str]",
+		"servers": [
+			"ldap1",
+			"ldap2"
+		]
+	},
+	"masters": [
+		{
+			"name": "master-1",
+			"token": "ENC[AES256_GCM,data:ooo1etezhQ==,iv:9XsstXhIXbj12I96/n2xjMBb6UhXs5/w4Lzb34pAmHM=,tag:gjkDRl8e51cGpdij2QvaSw==,type:str]"
+		},
+		{
+			"name": "master-2",
+			"token": "ENC[AES256_GCM,data:2yuRvLigbw==,iv:q7ymXy3XJ8VAZFXb/ovZgfpYFMqg+XZe7tfhYokXzec=,tag:1mRiyBYRawK+mCAxPV5WxQ==,type:str]",
+			"tags": []
+		}
+	],
+	"empty_object": {},
+	"empty_list": [],
+	"matrix": [
+		[
+			1,
+			2
+		],
+		[
+			3,
+			[
+				4,
+				{
+					"deep": "x"
+				}
+			]
+		]
+	],
+	"sops": {
+		"age": [
+			{
+				"enc": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA2TkdSTHRJc2x3YzVCRVpL\nV05PWmVMVU90M0gzbmNYSGt3NzNEVjdGRXlJCnN1eWt3bDhsNm9NK3RxUzEzaEN1\nMlJIdGxWSWd5N1liUHhWUjJyUEZyNXcKLS0tIHBmV0lhT0hiLzBoK0ZnWlpPd1Vq\nOTJuZzg0UnhZdXZPYUNhSm41YmJwMUEKrx98thaIVYE3NMk3tZvC6njSVxKUNXrj\njUfqwf9DBdNeKVx8lHSZYomNJ72kEbp/sAFm2x5mFVxmUN198TdPIQ==\n-----END AGE ENCRYPTED FILE-----\n",
+				"recipient": "age1z9kzel7wesu8f8g9cq5zltyu2tg8k4kuh9clwne9slmsvf2v9qlqz992uw"
+			}
+		],
+		"encrypted_regex": "^(bind_password|token)$",
+		"lastmodified": "2026-12-18T22:51:02Z",
+		"mac": "ENC[AES256_GCM,data:woNvPmKt3gqp4RHzHxpyf1R8++WKYJsxsdQZzd0REcB10SZnPGFHVslyZcc0Hs5icZs3Da5GpbMQyNU/dMmwXHUtGHsQyookF1mAc1kKqVGkpZl4gtHiwwDroj1Xfsr46sOjlWho977V4dqhbU4VTR86l3Snd3If+BFVr3Z4atQ=,iv:egPuVUKKmKmggAz30RR6CH7hjUtDNLoTP0jepfmmxZY=,tag:ZIG1zMq4f4nwLlp8OeLqYg==,type:str]",
+		"version": "3.13.3"
+	}
+}

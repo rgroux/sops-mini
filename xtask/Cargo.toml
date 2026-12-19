@@ -1,0 +1,13 @@
+# Development tasks of the workspace (`cargo xtask`): checks, tests, dependency audit, coverage. Never
+# published; standard library only.
+
+[package]
+name = "xtask"
+version = "0.1.2"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true

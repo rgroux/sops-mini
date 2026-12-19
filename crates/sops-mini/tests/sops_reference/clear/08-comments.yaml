@@ -1,0 +1,14 @@
+# crates/sops-mini/tests/sops_reference/clear/08-comments.yaml
+# Comment before the first key.
+first: value-1 # trailing comment
+section:
+  # Comment inside a nested map.
+  key: value-2
+list:
+  # Comment inside a list.
+  - item-1
+  - item-2 # trailing comment in a list
+
+# Comment after a blank line.
+last: value-3
+# Comment at the end of the file.

@@ -1,0 +1,3 @@
+# crates/sops-mini/tests/sops_reference/clear/10-flow-style.yaml
+flow_map: {user: admin, password: flow-secret}
+flow_list: [one, two, 3]

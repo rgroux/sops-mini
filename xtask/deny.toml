@@ -1,0 +1,56 @@
+# cargo-deny: security advisories (RustSec), licenses, duplicate crates and allowed sources.
+# Used by `cargo xtask deny`; by hand: `cargo deny --config xtask/deny.toml check`.
+
+[graph]
+all-features = true
+
+[advisories]
+# Every advisory (vulnerability, unmaintained, unsound, yanked) fails the check unless ignored here,
+# with a reason: `{ id = "RUSTSEC-YYYY-NNNN", reason = "..." }`. An ignored advisory is still listed
+# as a warning (`cargo xtask deny` turns `advisory-ignored` into a warning); an entry that no longer
+# matches anything (fixed or dependency gone) fails the check, so that it gets removed.
+ignore = [
+    { id = "RUSTSEC-2026-0374", reason = "basic-toml unmaintained: pulled by age 0.13 through i18n-config (build-time localization), no replacement upstream yet" },
+]
+unused-ignored-advisory = "deny"
+# Unmaintained and unsound advisories count for every crate of the graph, not only the direct
+# dependencies (cargo-deny's default `workspace` hides the transitive ones without a word).
+unmaintained = "all"
+unsound = "all"
+
+[licenses]
+# Licenses compatible with MPL-2.0 distribution, as found in the dependency tree.
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    # foldhash, the hasher of serde_json's `preserve_order` (JSON keys kept in document order).
+    "Zlib",
+]
+confidence-threshold = 0.9
+# A license no dependency uses any more fails the check: remove it from `allow`.
+unused-allowed-license = "deny"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+# Duplicates pulled by upstream crates, not fixable here. An entry that no longer matches a duplicate
+# fails the check (`cargo xtask deny` sets `unmatched-skip` to deny: no configuration key for it).
+skip = [
+    { crate = "syn@2", reason = "age 0.13 (i18n-embed) and curve25519-dalek still use syn 2" },
+    { crate = "thiserror@1", reason = "age 0.13 pulls i18n-config, which uses thiserror 1" },
+    { crate = "thiserror-impl@1", reason = "proc-macro of thiserror 1, see above" },
+    { crate = "windows-sys@0.52", reason = "rustls-platform-verifier (feature vault) on Windows only" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+unused-allowed-source = "deny"

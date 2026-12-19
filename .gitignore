@@ -1,0 +1,37 @@
+# Build output
+/target/
+
+# Repo-local tools (xtask tools: zig, cargo-deny, ...)
+/.tools/
+
+# Coverage / profiling
+*.profraw
+*.profdata
+/lcov.info
+/coverage/
+
+# Backup and patch leftovers
+*.rs.bk
+*.orig
+*.rej
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+
+# Local secrets, never commit
+.env
+.vault-token
+*.agekey
+keys.txt
+
+# Never commit decrypted output produced while testing by hand.
+*.dec.yaml
+*.dec.yml
+*.dec.json
+*.dec.toml
+*.dec.env
+*.dec.bin

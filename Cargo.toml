@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = ["crates/sops-mini", "crates/sops-mini-cli", "xtask"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+# MSRV: highest `rust-version` among the dependencies (aes, ml-kem); checked by CI.
+rust-version = "1.89"
+license = "MPL-2.0"
+authors = ["R. Groux <rgroux@sauron-mordor.net>"]
+repository = "https://github.com/rgroux/sops-mini"
+
+[workspace.dependencies]
+# AES-256-GCM with the 32-byte IV used by sops (generic nonce size).
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
+# age: data key wrapping; "legacy" keeps classic X25519 recipients, "armor" gives ASCII-armored output.
+age = { version = "0.13.0", default-features = false, features = ["armor", "legacy"] }
+# Default features disabled: no SIMD unsafe code.
+base64 = { version = "0.23.1", default-features = false, features = ["std"] }
+getrandom = { version = "0.4.4", default-features = false }
+# Command-line only: argument parsing.
+lexopt = "0.3.2"
+proptest = "1.12.0"
+# encrypted_regex / unencrypted_regex rules (library) and .sops.yaml path_regex (command line); RE2
+# syntax, like Go's regexp used by sops.
+regex = "1.13.2"
+# Optional, features "json" and "vault": JSON files and Vault requests.
+serde_json = "1.0.157"
+sha2 = { version = "0.11.3", default-features = false }
+# Internal crate: path for development, version for publication on crates.io.
+sops-mini = { path = "crates/sops-mini", version = "0.2.0" }
+# Constant-time MAC comparison.
+subtle = { version = "2.6.1", default-features = false }
+# Optional, feature "toml": format-preserving TOML (keeps comments).
+toml_edit = "0.25.21"
+# Optional, feature "vault": HTTP client for the Vault Transit API (rustls with aws-lc-rs, operating
+# system trust store).
+ureq = { version = "3.6.0", default-features = false, features = ["rustls", "platform-verifier"] }
+# YAML: maintained fork of serde_yaml by the YAML organization.
+yaml_serde = "0.10.7"
+zeroize = { version = "1.9.2", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Malformed input must give an error, never a panic.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+# Binaries of the `.deb` / `.rpm` packages (`cargo xtask dist`): smaller and faster than `release`.
+[profile.release-lto]
+inherits = "release"
+lto = true
+codegen-units = 1
+strip = true

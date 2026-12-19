@@ -1,0 +1,31 @@
+# Configuration with secrets and plain settings
+db:
+    host: ENC[AES256_GCM,data:ajfehMc1lUA=,iv:TxEcTbU8bHaGHeAnv2NYmJ9dcmoltCjzsw2RUwZhr9c=,tag:AcYJIEv+1kVkEyqu+J1n5A==,type:str] #ENC[AES256_GCM,data:iJ4TFUBZF/4=,iv:6saoI0ppKMqzBqqp/dDlr653EwlwJhWtajVY3UwNqyE=,tag:xB9/RseBaluGOlv3obN+pw==,type:comment]
+    port: ENC[AES256_GCM,data:n7/wpQ==,iv:AcNVmCAMTDv17GGh7MhHiPrZ7xDM6l7D3KYk3lh45A8=,tag:Ci4bPUXMQjlTfrooS3A5cA==,type:int]
+    password: ENC[AES256_GCM,data:XKX7a8rh,iv:K+07IwAWAg5rfR2oWnbFoXg7V48+otLfy+jeyw4sX5c=,tag:OKIxd66xmLaUQxduTlGPPA==,type:str]
+    replicas:
+        - host: ENC[AES256_GCM,data:k7dQS0F9Msw5,iv:WVmnEA9wPa1G22o0P/Oe4g7ABvjZg/cxWBUB4BMh4S8=,tag:4ucdxFPQ/GZ07zx368z8ew==,type:str]
+          password: ENC[AES256_GCM,data:1lc=,iv:ez5o9kOuio7WlNY0sDFAn7VrOxBFHEC83M/9cOiltQM=,tag:eTqUphM8Ji2InlIpp8YaRg==,type:str]
+        - ENC[AES256_GCM,data:yM5D8jtNj133YRgwIHsD,iv:bep38TQQKO1MPmRdqJ5x6FkvscC42filPJZWa5580zU=,tag:nOxnRQ3gJTJvj/I9ZbK6HA==,type:comment]
+        - host: ENC[AES256_GCM,data:5sTMHKaFnymW,iv:yuPentiRgglJoL0TokVG/NGjTxuEE7oMPJqmdo76ShM=,tag:P7ue6Ej8nyiCsv0W0Wfvqw==,type:str]
+          password: ENC[AES256_GCM,data:a3k=,iv:x7ilKpOhosq/XPlz2+0aYCpsIoRkq4V9+8XhBxxfe/4=,tag:ZDnGv4YWIof1WOE5zqS3zw==,type:str]
+api:
+    url: https://api.local
+    token: abc123
+mydb_settings:
+    pool: ENC[AES256_GCM,data:S1I=,iv:nncXMBUQgjDFZweunQEOGc7JsDT9adXBWFw8qmJTCe0=,tag:3GBetUS9PdJHkuJ01K8K0Q==,type:int]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBSb1creUdyQkp4TVZEUFJW
+            WGo2OWN4WG1hZWVhZlBpcFA3QmNETXpYZmlNCnJDVTkycGpuUVhPQmFkUmZDOW82
+            U2JFQW9ZYmVVaWhzMDlIcTZ5RGdaUEkKLS0tIDkvYS9FczBKdXdTUkt0eHhQWVNX
+            bmxDTW9NaDJPWmVBVVE0cTJNdVZ1YlkKvqvkh1blGYZ1QIE8zw/LHAilNy/Kn/Um
+            /aN9DtKObnSkp6cjKSL2NQ1oz4fy1Va4z9zNfI3kEQLYo0uaTOmv0g==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1z9kzel7wesu8f8g9cq5zltyu2tg8k4kuh9clwne9slmsvf2v9qlqz992uw
+    encrypted_regex: db
+    lastmodified: "2026-12-18T22:51:00Z"
+    mac: ENC[AES256_GCM,data:nxGkHig+uyFm0PmpQHEYCH8knLGW4DkotK6NL/1uHugFA15YRQAkSaSuhdXV1VgN4NzJkKhZDeiUDDqL3so43JNizic+TZopHxhcjVLFWlOi5rWU2EYhd/wxKdmP0uocwVQr8xvqvf9Z1J16vXdAWGhS6y1mHqX2O+UADeHGE8s=,iv:kcubWhHTpQOM5TLhHAZUHyIgQ7ffbmB+QIlR0fGpWpY=,tag:nKsA0RqL/fMv0v+Orq+Zuw==,type:str]
+    version: 3.13.3

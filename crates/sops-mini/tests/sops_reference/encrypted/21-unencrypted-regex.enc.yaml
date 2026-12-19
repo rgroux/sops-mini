@@ -1,0 +1,31 @@
+#ENC[AES256_GCM,data:h6fNNGuHgvphWfrMLRE2NXigxjgzZhI4Fcg20Q0s9J61CNecsiMiIY0ngWjyXg==,iv:8y9F4KpkrBXoytNlSVhpSYMJ/VUr1wZ+T/XaUfuoZtU=,tag:fWcD//+JQ7AA9mT+gh9n+w==,type:comment]
+db:
+    host: db.local #ENC[AES256_GCM,data:k3kQEmDlkkk=,iv:a6oWpmMGjAGMQXHDaC0zk0EZg3dCqzWVAIQp8/j0AS8=,tag:l6HXMClyCGqXRzrzQEZhug==,type:comment]
+    port: 5432
+    password: ENC[AES256_GCM,data:drp0FVQA,iv:WAIqIkG6r5KnkrRu6Bd62OL470bYDrpPBwWnpvUstmM=,tag:A8Xx2FVuy0FAeZEGCp+DrA==,type:str]
+    replicas:
+        - host: replica-1
+          password: ENC[AES256_GCM,data:CEA=,iv:BVT/LPnZof7uY+GRE0G3vtUUjCZxL85cQ3UStbUUwzo=,tag:1hOuYdOP9tGjZmh0qxT0dQ==,type:str]
+        - ENC[AES256_GCM,data:jQb2TlRA77XoTcf841Dx,iv:8egus0MqkP+kNze27IquutrqZGmCm/edEjDS42c5XYs=,tag:kQi2Fuqyynoq6i3/NaWTqw==,type:comment]
+        - host: replica-2
+          password: ENC[AES256_GCM,data:xnI=,iv:jj65zDPzhTj8E5OmHUYYZDeoT//HrkhbsmS6Y2MrBI4=,tag:IPF/P95JjuHXxw7t0hsPBg==,type:str]
+api:
+    url: https://api.local
+    token: ENC[AES256_GCM,data:ddr6OFwb,iv:braMGtFtcfl1SPdyZvsox+atOSrLnS/I9kFLLRS9tdA=,tag:Gr5DGbd6kSW0XJ4vQPpJHw==,type:str]
+mydb_settings:
+    pool: ENC[AES256_GCM,data:Pyo=,iv:XTVwU1Xt6STr0dAzALkfPaqvvmP8ArQT7ZcdLX40V/g=,tag:YS1gSPhjPUgZhpW97WSFnQ==,type:int]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBrK0o3emFBWDZKZFBJSFE2
+            aDVFWDhpa3IyODdsUnk1dDR1MkNIWkpBTTFFCkErVXhlTHN3eVRyYzZGbmtlbnVi
+            dldwQ1J3QzFqbmJLVzZwYlJXalFicDgKLS0tIEQ2U1pJZS9HWEJmMDhMNkZTQnpV
+            N0hOa3VRajkrVHIvZGk0c0M0ZHVJMzQK/KkeYvyi2lgaxJqNiWCFVUxl4nBKee+G
+            SOnQz1vbdjvy505kVyAgNIQW1h/0HiVfO3eWSwQiY/uHcGkGC63bsg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1z9kzel7wesu8f8g9cq5zltyu2tg8k4kuh9clwne9slmsvf2v9qlqz992uw
+    lastmodified: "2026-12-18T22:51:00Z"
+    mac: ENC[AES256_GCM,data:OSBj0jF857F8aMURoXe/2bZwmlPHfPDxWOUD7wwz1FtRKCEfBLk6PfvENmfOV0iMchmeS3Wc/vQcODR33TawaY25ltyBA/VbhA6fB6BxqlxxZcvxot3o79ZbI7PjuVLm2ebKF6lvwbJMtWaO90aYDDLnivvnIeV2OAB5iTcNKHA=,iv:9wPasY++qoiIG9gjiqOLHKFF5hUI/bU0+N9KTLnV2hE=,tag:ybNs+fEFl6BSqOw1n+Z2NQ==,type:str]
+    unencrypted_regex: ^(host|port|url)$
+    version: 3.13.3

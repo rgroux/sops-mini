@@ -1,0 +1,6 @@
+# Stable toolchain with the components used by CI; rustup installs them automatically.
+
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

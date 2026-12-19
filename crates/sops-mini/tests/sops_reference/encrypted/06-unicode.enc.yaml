@@ -1,0 +1,22 @@
+#ENC[AES256_GCM,data:LfkcpnM/JBMK+UULbEmvmgDAmMxGygpi7pWwOyQbiDkPTdS7yI074kMAmfnRsWNCH0IdFny4pW7IDKbL,iv:J1ypJ/5T2H6iIi+rycB7JY4MJ+04u8MsDDoW5Y6esJ8=,tag:CbSqEPKENFUtSoLxGhMq5A==,type:comment]
+french: ENC[AES256_GCM,data:5ut8tAy00XvBZAx5sqgh6qZbBcGBRaH2PzbbU+FYVAezBA+vJ5hx,iv:ylzLFtCWyfIy8dmD+6u0v/EfYMu41N+oJPan/RFg4wA=,tag:3lJLtTn3IeT88PnAoIs6Kg==,type:str]
+german: ENC[AES256_GCM,data:n6pVLcNqfUxQ1cL4jmwRWDMhil/t,iv:tkio+TD/YMATlOiRKd9SDwezLRzAPWVD52P0sNo86M8=,tag:Fgd6oMhAiuqHL9aZj9tkeg==,type:str]
+japanese: ENC[AES256_GCM,data:zgwjYZiPmVk+iZTuicaAWmvr/lLUABsi,iv:fh7KiH0tGTZnLdo2CLqJ6yt9qHTX8gPGo4SsD7y3MJE=,tag:5CmrQGs1vRnKuM2w/+bpiQ==,type:str]
+emoji: ENC[AES256_GCM,data:+aH/BclUdloiVvpBWt11Ohs+kw==,iv:/G17o3FbLj+biVfynVmT/JqlABwz9I0rf09fEB1jFio=,tag:OLHC8JX4UrDtUeMvkHgV0A==,type:str]
+clé_unicode: ENC[AES256_GCM,data:Eicxpn12,iv:zSogc+ek2YuDB+dhXitxTAbDARFzlPAEtkNVioDH97k=,tag:QfrgZgfbMuk4VNtAER6GeQ==,type:str]
+quoted_escapes: ENC[AES256_GCM,data:UEawYQ73+TDcukjcIsW/++dS/GTR37LUxYS5LMxmF4nH,iv:iKu7ndQCPTEsdFwiis14rwUalq3lGv3pnSFObXlv+Ac=,tag:N9aYx5d4J/0nIVJiKi8+pQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBuZC9zUG5NRk90MEIxQllZ
+            S3N6MnZ3RGlWd1AzUWtqdTYxWFVHaStRZ1ZvCnN0ck9ub0kxVHdrdHo3anYvMWk1
+            VXVKeXI1N3BFbnV1T3RTdFQyV1hENnMKLS0tIG9jS3JZSDlGUnZmMC9Xd0RFT05h
+            bnhrM0Fpd1FjNHh0OTFra2hOZnQ4TW8Kr/bXfqlhuwM+t5HWozXRPdqGCVJGs4Pk
+            ZKqFBleheboG3rSHui7Oc1MOKSIOgiWWFMiTIq/MP3N5n2Hs4mY9lg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1z9kzel7wesu8f8g9cq5zltyu2tg8k4kuh9clwne9slmsvf2v9qlqz992uw
+    lastmodified: "2026-12-18T22:51:00Z"
+    mac: ENC[AES256_GCM,data:XkjDni36T4hVUfc6yy8/QSxp30iC+cI22o5deGjXxN2qhEuqGXsBTTuQKRIa/E9mqFuiL7clGrNXJ/M04YE8A+ckWwmawxYznTRJxcrGbNHNvRJAkcbTwBAOLxr/05E8UOlwYw0pg3DURbWtGJwFyevTY8tQJY8PE7w/o2l16tM=,iv:XJchrxP1VdzXzWbAzqU3S7cFdObc7dcvMhog+lITLSc=,tag:FcPDqI+Ak2AKpACjbBmDWw==,type:str]
+    unencrypted_suffix: _unencrypted
+    version: 3.13.3

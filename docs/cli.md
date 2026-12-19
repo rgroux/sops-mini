@@ -44,7 +44,7 @@ error.
 | `--allow-mixed-pq` | Allow post-quantum and classic age recipients in one file |
 | `--config FILE` | `.sops.yaml` to use |
 | `--encrypted-regex REGEX` | New files (encrypt, edit): encrypt only the values with a key matching `REGEX` |
-| `-h`, `--help` | Show the full help, every command with its options (also shown when `sops-mini` runs without arguments); with a command, `sops-mini COMMAND --help` or `sops-mini help COMMAND`, the help of the command: its options and examples |
+| `-h`, `--help` | Show the help: the commands, then every option once (also shown when `sops-mini` runs without arguments); with a command, `sops-mini COMMAND --help` or `sops-mini help COMMAND`, the help of the command: its options and examples |
 | `-i`, `--in-place` | Write the result to `FILE` (encrypt, decrypt) |
 | `--json` | `set`: the value is JSON (number, boolean, null, list, map), not a string |
 | `--key PATH` | `set`, `unset`: path of the value, `a.b[0].c` or `["a"]["b"][0]["c"]` |

@@ -119,20 +119,24 @@ fn encryption_rules_for_new_files() {
 
 /// Names of a section of a help (`Commands:` or `Options:`): commands, long option names.
 fn help_names(text: &str, title: &str) -> Vec<String> {
-    text.split(title)
+    text.split(&format!("\n{title}"))
         .nth(1)
         .unwrap_or_default()
         .lines()
         .skip(1)
         .take_while(|line| !line.is_empty())
         .map(str::trim_start)
-        // An option line starts with `-`; its long name is the first word starting with `--`.
+        // An option line starts with `-`; its long name is the first word starting with `--`. Other
+        // lines of an options section continue a description.
         .filter_map(|line| {
             if line.starts_with('-') {
                 line.split_whitespace()
                     .find(|word| word.starts_with("--"))
                     .map(str::to_owned)
-            } else if !line.starts_with('(') && line.chars().next()?.is_ascii_lowercase() {
+            } else if !title.starts_with("Options")
+                && !line.starts_with('(')
+                && line.chars().next()?.is_ascii_lowercase()
+            {
                 line.split_whitespace().next().map(str::to_owned)
             } else {
                 None
@@ -153,7 +157,7 @@ const COMMANDS: [CommandName; 7] = [
 
 /// Every option of every help: the general one, then those of the commands.
 fn all_options() -> Vec<String> {
-    let mut options = help_names(help::GENERAL, "Options of every command:");
+    let mut options = help_names(help::GENERAL, "Options");
     for command in COMMANDS {
         options.extend(help_names(help::of(command), "Options:"));
     }
@@ -162,14 +166,16 @@ fn all_options() -> Vec<String> {
     options
 }
 
-/// The full help is the general help followed by the help of every command.
+/// The general help lists every option of every command, once.
 #[test]
-fn full_help_holds_every_command_help() {
-    let full = help::full();
-    assert!(full.starts_with(help::GENERAL));
+fn general_help_lists_every_option() {
+    let mut expected = vec!["--help".to_owned(), "--version".to_owned()];
     for command in COMMANDS {
-        assert!(full.contains(help::of(command)), "{}", command.name());
+        expected.extend(command.options().iter().map(|option| format!("--{option}")));
     }
+    expected.sort();
+    expected.dedup();
+    assert_eq!(help_names(help::GENERAL, "Options"), expected);
 }
 
 /// Commands and options are listed in alphabetical order in every help.
@@ -177,7 +183,7 @@ fn full_help_holds_every_command_help() {
 fn helps_are_sorted() {
     let mut sections = vec![
         help_names(help::GENERAL, "Commands:"),
-        help_names(help::GENERAL, "Options of every command:"),
+        help_names(help::GENERAL, "Options"),
     ];
     sections.extend(COMMANDS.map(|command| help_names(help::of(command), "Options:")));
     for names in sections {

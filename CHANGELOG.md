@@ -6,6 +6,14 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Command line: `sops-mini --help` (or `-h`, or no argument) shows the list of the
+  commands, then every option once, with the commands that take it, instead of the
+  help of every command one after the other, which was long and repeated the common
+  options. `sops-mini COMMAND --help` still shows the options, rules and examples of
+  one command.
+
 ## [0.2.4] - 2026-12-19
 
 ### Added

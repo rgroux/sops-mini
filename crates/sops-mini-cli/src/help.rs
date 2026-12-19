@@ -1,9 +1,9 @@
-//! Help texts: the full help (`--help`, or no argument: the general help followed by the help of every
-//! command) and the help of one command (`sops-mini <COMMAND> --help`, or `sops-mini help <COMMAND>`).
+//! Help texts: the general help (`--help`, or no argument: the commands, then every option once) and
+//! the help of one command (`sops-mini <COMMAND> --help`, or `sops-mini help <COMMAND>`).
 
 use crate::args::CommandName;
 
-/// General help: the commands and the options of every command (the start of the full help).
+/// General help: the commands, then every option once, with the commands that take it.
 pub(crate) const GENERAL: &str = "\
 sops-mini: SOPS-compatible encryption of YAML, JSON and binary files with age and OpenBao / Vault
 Transit keys. TOML files are also supported (sops-mini extension, not readable by sops). Like sops, files
@@ -22,14 +22,37 @@ Commands:
   unset       Remove one value of a file, in place
   updatekeys  Set the recipients of a file from .sops.yaml, or add and remove some
 
-Options of every command:
-  -h, --help               Show this help; with a command, the help of that command only
+Options (each command takes only its own: see `sops-mini <COMMAND> --help`):
+      --add-age <KEYS>     updatekeys: add age recipients to those of the file
+      --add-vault-transit <URIS>
+                           updatekeys: add OpenBao / Vault Transit keys to those of the file
+      --age <KEYS>         encrypt, edit, updatekeys: age recipients, comma-separated
+      --allow-mixed-pq     encrypt, edit, updatekeys: allow post-quantum and classic age recipients
+      --config <FILE>      encrypt, edit, updatekeys: .sops.yaml to use (default: searched upwards)
+      --encrypted-regex <REGEX>
+                           encrypt, edit: encrypt only the values with a key matching REGEX
+  -h, --help               Show this help; with a command, the help of that command
+  -i, --in-place           encrypt, decrypt: write the result to FILE instead of standard output
+      --input-type <TYPE>  yaml, json, toml or binary (default: from the file name)
+      --json               set: the value is JSON (number, boolean, null, list, map), not a string
+      --key <PATH>         set, unset: path of the value (a.b[0].c, or [\"a\"][\"b\"][0][\"c\"])
+      --output-type <TYPE> Same as the input type (no conversion between formats)
   -q, --quiet              Do not show warnings (errors are still shown)
+      --rm-age <KEYS>      updatekeys: remove age recipients from the file
+      --rm-vault-transit <URIS>
+                           updatekeys: remove OpenBao / Vault Transit keys from the file
+      --unencrypted-regex <REGEX>
+                           encrypt, edit: leave clear the values with a key matching REGEX
+      --value <VALUE>      set: the new value (a string, unless --json)
+      --value-stdin        set: read the new value from standard input
+      --vault-transit <URIS>
+                           encrypt, edit, updatekeys: OpenBao / Vault Transit keys, comma-separated
   -V, --version            Show the version
+  -y, --yes                updatekeys: do not ask for confirmation
 
 Keys: age identities from SOPS_AGE_KEY, SOPS_AGE_KEY_FILE and the user configuration
 (sops/age/keys.txt); OpenBao / Vault token from BAO_TOKEN, VAULT_TOKEN or ~/.vault-token.
-`sops-mini <COMMAND> --help` shows the help of one command; the help of every command follows.
+`sops-mini <COMMAND> --help` shows the options, rules and examples of one command.
 ";
 
 const ENCRYPT: &str = "\
@@ -204,29 +227,6 @@ Examples:
   sops-mini unset --key db.password secrets.yaml
   sops-mini unset --key 'servers[1]' secrets.yaml
 ";
-
-/// Commands in the order of the full help.
-const COMMANDS: [CommandName; 7] = [
-    CommandName::Decrypt,
-    CommandName::Edit,
-    CommandName::Encrypt,
-    CommandName::Recipients,
-    CommandName::Set,
-    CommandName::Unset,
-    CommandName::UpdateKeys,
-];
-
-/// The full help: the general help, then the help of every command.
-pub(crate) fn full() -> String {
-    let mut text = GENERAL.to_owned();
-    for command in COMMANDS {
-        text.push_str(
-            "\n----------------------------------------------------------------------\n\n",
-        );
-        text.push_str(of(command));
-    }
-    text
-}
 
 /// The help of a command.
 pub(crate) fn of(command: CommandName) -> &'static str {

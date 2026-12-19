@@ -52,6 +52,8 @@ New files without --age, --vault-transit nor .sops.yaml are encrypted for the pu
 of these age identities, with a warning.
 updatekeys --add-*/--rm-* starts from the recipients of the file (.sops.yaml is not read). When
 updatekeys removes a recipient, the file gets a new data key and every value is encrypted again.
+updatekeys also takes several files, directories (searched for sops files, recursively) and quoted
+patterns ('secrets/**/*.yaml'): every file is checked before any is written.
 ";
 
 /// A command to run.
@@ -74,6 +76,8 @@ pub(crate) enum CommandName {
 pub(crate) struct Arguments {
     pub(crate) command: CommandName,
     pub(crate) file: PathBuf,
+    /// `updatekeys` only: the paths after the first one.
+    pub(crate) more_files: Vec<PathBuf>,
     pub(crate) in_place: bool,
     pub(crate) age: Vec<String>,
     pub(crate) vault: Vec<String>,
@@ -135,6 +139,9 @@ pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Par
                 )?);
             }
             Value(path) if file.is_none() => file = Some(PathBuf::from(path)),
+            Value(path) if command == Some(CommandName::UpdateKeys) => {
+                result.more_files.push(PathBuf::from(path));
+            }
             other => return Err(other.unexpected().to_string()),
         }
     }

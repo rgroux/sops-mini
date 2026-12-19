@@ -25,6 +25,10 @@ mod cli_default_recipient;
 mod cli_add_remove_recipients;
 
 #[cfg(unix)]
+#[path = "e2e/cli_updatekeys_many_files.rs"]
+mod cli_updatekeys_many_files;
+
+#[cfg(unix)]
 #[path = "e2e/cli_edit.rs"]
 mod cli_edit;
 

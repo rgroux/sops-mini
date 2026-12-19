@@ -28,7 +28,7 @@ _sops-mini() {
         '(- *)'{-V,--version}'[show the version]' \
         '(-y --yes)'{-y,--yes}'[updatekeys: do not ask for confirmation]' \
         '1:command:{_describe command commands}' \
-        '2:file:_files'
+        '*:file:_files'
 }
 
 _sops-mini "$@"

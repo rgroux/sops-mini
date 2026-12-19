@@ -1,5 +1,5 @@
-//! updatekeys: removing a recipient, the recipients given on the command line, Vault keys shown in
-//! the change, the answers to the confirmation, a file that is not a sops file.
+//! updatekeys: removing a recipient, the recipients given on the command line, the answers to the
+//! confirmation, a Vault key that cannot be used, a file that is not a sops file.
 
 use crate::support::{Workspace, assert_success, recipient, stderr, stdout};
 
@@ -32,17 +32,39 @@ fn cli_updatekeys() {
     let output = workspace.run(Some("age-classic-2"), &["decrypt", "secrets.yaml"], &[]);
     assert_eq!(output.status.code(), Some(1));
 
-    // A Vault key of `.sops.yaml` is shown as its URI; no answer (end of input) changes nothing.
+    // A recipient of `.sops.yaml` is shown before the question; no answer (end of input) changes
+    // nothing.
+    workspace.write(
+        ".sops.yaml",
+        &format!("creation_rules:\n  - age: {first},{second}\n"),
+    );
+    let before = workspace.read("secrets.yaml");
+    let output = workspace.run(Some("age-classic-1"), &["updatekeys", "secrets.yaml"], &[]);
+    assert_success(&output);
+    assert!(stderr(&output).contains(&format!("+ {second}")));
+    assert!(stderr(&output).contains("Recipients not changed."));
+    assert_eq!(workspace.read("secrets.yaml"), before);
+
+    // Every change is computed before the question: a Vault key that cannot be used (no token) is an
+    // error naming the file, and nothing is written.
     workspace.write(
         ".sops.yaml",
         &format!(
             "creation_rules:\n  - age: {first}\n    hc_vault_transit_uri: http://127.0.0.1:8299/v1/transit/keys/sops\n"
         ),
     );
-    let output = workspace.run(Some("age-classic-1"), &["updatekeys", "secrets.yaml"], &[]);
-    assert_success(&output);
-    assert!(stderr(&output).contains("+ http://127.0.0.1:8299/v1/transit/keys/sops"));
-    assert!(stderr(&output).contains("Recipients not changed."));
+    let output = workspace.run(
+        Some("age-classic-1"),
+        &["updatekeys", "-y", "secrets.yaml"],
+        &[],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("secrets.yaml: OpenBao / Vault Transit error"),
+        "{}",
+        stderr(&output)
+    );
+    assert_eq!(workspace.read("secrets.yaml"), before);
 
     // Not a sops file.
     workspace.write("clear.yaml", "a: 1\n");

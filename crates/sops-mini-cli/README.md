@@ -20,6 +20,7 @@ sops-mini decrypt secrets.yaml         # clear content on standard output
 sops-mini edit secrets.yaml            # edit in your editor, same data key
 sops-mini updatekeys secrets.yaml      # apply the recipients of .sops.yaml
 sops-mini updatekeys --add-age age1… --rm-age age1… secrets.yaml   # add and remove recipients
+sops-mini updatekeys --rm-age age1… secrets/          # every sops file of a directory
 sops-mini recipients secrets.yaml      # list the recipients
 ```
 

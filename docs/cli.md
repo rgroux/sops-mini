@@ -8,15 +8,15 @@ binary file: its whole content is encrypted as one value.
 ## Installation
 ```sh
 cargo install sops-mini-cli                                   # crates.io
-cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.2 sops-mini-cli
+cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.3 sops-mini-cli
 ```
 Packages for Debian 13+ (`.deb`) and RHEL 9+ / Rocky Linux / AlmaLinux (`.rpm`), x86_64 and aarch64, are
 attached to each [GitHub release](https://github.com/rgroux/sops-mini/releases), with their
 `SHA256SUMS`. They install a static binary, the man page (`man sops-mini`) and the bash, zsh and fish
 completions:
 ```sh
-sudo apt install ./sops-mini_0.2.2-1_amd64.deb     # Debian
-sudo dnf install ./sops-mini-0.2.2-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
+sudo apt install ./sops-mini_0.2.3-1_amd64.deb     # Debian
+sudo dnf install ./sops-mini-0.2.3-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
 ```
 
 ## Commands
@@ -108,6 +108,25 @@ the resulting list. These options cannot be mixed with `--age`, `--vault-transit
 Without that, a removed recipient who kept an old copy of the file (a backup, the history of a
 repository) would still hold the data key, and so read the values of every later version. With it, that
 old copy is all they can read. Adding recipients keeps the data key and the encrypted values.
+
+### Several files, directories and patterns
+`updatekeys` takes several paths, in both modes:
+```sh
+sops-mini updatekeys --rm-age age1old… secrets/               # every sops file of the directory
+sops-mini updatekeys --rm-age age1old… 'secrets/**/*.yaml'    # a pattern, quoted
+sops-mini updatekeys --add-age age1new… a.yaml b.json          # several files
+```
+- A directory is searched recursively for sops files (YAML, JSON and TOML documents with a valid `sops`
+  section, and sops binary files). Other files are skipped, as are `.git` and `target` directories and
+  symbolic links; `.gitignore` is not read.
+- A pattern (`*`, `?`, and `**` for any number of directories) is quoted so that the shell does not
+  expand it. Every file it matches must be a sops file, as must every file given by name.
+- Each file is checked, and its new content computed, before any file is written: decryption and MAC,
+  recipients to add or remove, the last recipient, the post-quantum rule, OpenBao / Vault keys. The
+  first problem stops the command, naming the file, and nothing is changed.
+- The changes of every file are shown and confirmed once (`-y` skips the question). Files are then
+  written one by one, atomically; if a write fails, the files already updated and those left are listed.
+- The format comes from each file name: `--input-type` only applies to a single file.
 
 ## Editor
 `edit` runs `$SOPS_EDITOR`, else `$EDITOR`, else `vi`; the variable may contain arguments

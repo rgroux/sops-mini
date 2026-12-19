@@ -11,9 +11,9 @@ sops-mini = "0.2"
 ### From git (HTTPS or SSH)
 ```toml
 [dependencies]
-sops-mini = { git = "https://github.com/rgroux/sops-mini.git", tag = "v0.2.2" }
+sops-mini = { git = "https://github.com/rgroux/sops-mini.git", tag = "v0.2.3" }
 # or
-sops-mini = { git = "ssh://git@github.com/rgroux/sops-mini.git", tag = "v0.2.2" }
+sops-mini = { git = "ssh://git@github.com/rgroux/sops-mini.git", tag = "v0.2.3" }
 ```
 Always pin a `tag` (or a `rev`), never a branch. Cargo finds the `sops-mini` package inside the workspace.
 

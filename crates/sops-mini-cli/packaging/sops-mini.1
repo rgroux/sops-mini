@@ -105,6 +105,14 @@ repeatable), it starts from the recipients of the file instead, and \fI.sops.yam
 Removing a recipient that the file does not have, adding one that it has, or removing the last one is
 an error. When a recipient is removed, the file gets a new data key and every value is encrypted
 again: a removed recipient who kept an old copy of the file cannot read the new values.
+.PP
+\fBupdatekeys\fR also takes several files, directories and patterns. A directory is searched
+recursively for sops files; other files, \fI.git\fR and \fItarget\fR directories and symbolic links
+are skipped (\fI.gitignore\fR is not read). A pattern such as \fI'secrets/**/*.yaml'\fR (quoted, so
+that the shell does not expand it) must match only sops files, like files given by name. Every file is
+checked, and its new content computed, before any is written: the first problem stops the command,
+naming the file, and nothing is changed. Files are then written one by one, atomically; if a write
+fails, the files already updated and those left are listed.
 .SH ENVIRONMENT
 .TP
 .B SOPS_AGE_KEY
@@ -128,6 +136,8 @@ sops-mini decrypt secrets.yaml
 sops-mini edit secrets.yaml
 sops-mini updatekeys -y secrets.yaml
 sops-mini updatekeys --add-age age1\&... --rm-age age1\&... secrets.yaml
+sops-mini updatekeys --rm-age age1\&... secrets/
+sops-mini updatekeys --rm-age age1\&... 'secrets/**/*.yaml'
 .fi
 .SH SEE ALSO
 .BR sops (1),

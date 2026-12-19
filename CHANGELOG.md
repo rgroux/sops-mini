@@ -6,6 +6,18 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-19
+
+### Added
+- Command line: `updatekeys` takes several files, directories (searched recursively for sops files,
+  skipping other files, `.git`, `target` and symbolic links) and quoted patterns
+  (`'secrets/**/*.yaml'`). Every file is checked, and its new content computed, before any is written:
+  the first problem stops the command, naming the file, and nothing is changed.
+
+### Changed
+- Command line: `updatekeys` computes the new content of a file (decryption, OpenBao / Vault calls)
+  before asking for confirmation; error messages name the file.
+
 ## [0.2.2] - 2026-12-19
 
 ### Added
@@ -59,7 +71,8 @@ after a complete refactor of the code: its API is not compatible with 0.1.x.
 - `.deb` and `.rpm` packages for Debian 13+ and RHEL 9+ (x86_64 and aarch64), with a man page and
   bash, zsh and fish completions, built by `cargo xtask dist` and attached to each GitHub release.
 
-[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/rgroux/sops-mini/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/rgroux/sops-mini/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/rgroux/sops-mini/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/rgroux/sops-mini/releases/tag/v0.2.0

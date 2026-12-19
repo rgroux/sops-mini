@@ -7,6 +7,7 @@ mod encrypt;
 mod files;
 mod recipients;
 mod settings;
+mod targets;
 mod updatekeys;
 
 use std::path::Path;

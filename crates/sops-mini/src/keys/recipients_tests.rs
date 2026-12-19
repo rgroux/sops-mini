@@ -13,6 +13,21 @@ fn builder_keeps_order() {
 }
 
 #[test]
+fn without_removes_every_occurrence() {
+    let key = VaultKey::new("https://vault:8200", "transit", "sops");
+    let recipients = Recipients::new()
+        .with_age("age1a")
+        .with_age("age1b")
+        .with_age("age1a")
+        .with_vault(key.clone())
+        .without_age("age1a")
+        .without_age("age1absent")
+        .without_vault(&key);
+    assert_eq!(recipients.age(), ["age1b"]);
+    assert_eq!(recipients.vault(), &[] as &[VaultKey]);
+}
+
+#[test]
 fn vault_uri_is_parsed_like_sops() {
     let key = VaultKey::from_uri("http://127.0.0.1:8200/v1/transit/keys/sops").unwrap();
     assert_eq!(

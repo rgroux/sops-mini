@@ -36,7 +36,7 @@ mod toml;
 mod tree;
 mod yaml;
 
-pub use api::{decrypt, encrypt, recipients, reencrypt, update_recipients};
+pub use api::{decrypt, encrypt, recipients, reencrypt, rotate, update_recipients};
 #[cfg(feature = "json")]
 pub use api::{decrypt_binary, encrypt_binary, reencrypt_binary};
 pub use error::Error;

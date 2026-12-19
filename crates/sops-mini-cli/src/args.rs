@@ -19,9 +19,12 @@ Commands:
   edit        Edit a file in $SOPS_EDITOR / $EDITOR (creates it if missing)
   encrypt     Encrypt a clear file
   recipients  List the recipients of a file
-  updatekeys  Set the recipients of a file from .sops.yaml
+  updatekeys  Set the recipients of a file from .sops.yaml, or add and remove some
 
 Options:
+      --add-age <KEYS>     Add age recipients to the file (updatekeys)
+      --add-vault-transit <URIS>
+                           Add OpenBao / Vault Transit keys to the file (updatekeys)
       --age <KEYS>         age recipients, comma-separated (age1… or age1pq1…)
       --allow-mixed-pq     Allow post-quantum and classic age recipients in one file
       --config <FILE>      .sops.yaml to use (default: searched from the current directory)
@@ -32,6 +35,9 @@ Options:
       --input-type <TYPE>  yaml, json, toml or binary (default: from the file name)
       --output-type <TYPE> Same as the input type (no conversion between formats)
   -q, --quiet              Do not show warnings (errors are still shown)
+      --rm-age <KEYS>      Remove age recipients from the file (updatekeys)
+      --rm-vault-transit <URIS>
+                           Remove OpenBao / Vault Transit keys from the file (updatekeys)
       --unencrypted-regex <REGEX>
                            New files: leave clear the values with a key matching REGEX
       --vault-transit <URIS>
@@ -44,6 +50,8 @@ Keys: age identities from SOPS_AGE_KEY, SOPS_AGE_KEY_FILE and the user configura
 (sops/age/keys.txt); OpenBao / Vault token from BAO_TOKEN, VAULT_TOKEN or ~/.vault-token.
 New files without --age, --vault-transit nor .sops.yaml are encrypted for the public key of the first
 of these age identities, with a warning.
+updatekeys --add-*/--rm-* starts from the recipients of the file (.sops.yaml is not read). When
+updatekeys removes a recipient, the file gets a new data key and every value is encrypted again.
 ";
 
 /// A command to run.
@@ -69,6 +77,10 @@ pub(crate) struct Arguments {
     pub(crate) in_place: bool,
     pub(crate) age: Vec<String>,
     pub(crate) vault: Vec<String>,
+    pub(crate) add_age: Vec<String>,
+    pub(crate) rm_age: Vec<String>,
+    pub(crate) add_vault: Vec<String>,
+    pub(crate) rm_vault: Vec<String>,
     pub(crate) allow_mixed_pq: bool,
     pub(crate) encrypted_regex: Option<String>,
     pub(crate) unencrypted_regex: Option<String>,
@@ -84,7 +96,7 @@ pub(crate) struct Arguments {
 pub(crate) enum Parsed {
     Help,
     Version,
-    Run(Arguments),
+    Run(Box<Arguments>),
 }
 
 /// Parses the arguments (without the program name). No argument at all means `--help`.
@@ -108,6 +120,10 @@ pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Par
             Long("allow-mixed-pq") => result.allow_mixed_pq = true,
             Long("age") => result.age.extend(list(&value(&mut parser)?)),
             Long("vault-transit") => result.vault.extend(list(&value(&mut parser)?)),
+            Long("add-age") => result.add_age.extend(list(&value(&mut parser)?)),
+            Long("rm-age") => result.rm_age.extend(list(&value(&mut parser)?)),
+            Long("add-vault-transit") => result.add_vault.extend(list(&value(&mut parser)?)),
+            Long("rm-vault-transit") => result.rm_vault.extend(list(&value(&mut parser)?)),
             Long("encrypted-regex") => result.encrypted_regex = Some(value(&mut parser)?),
             Long("unencrypted-regex") => result.unencrypted_regex = Some(value(&mut parser)?),
             Long("input-type") => result.input_type = Some(value(&mut parser)?),
@@ -125,7 +141,7 @@ pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Par
     result.command = command.ok_or("missing command (see --help)")?;
     result.file = file.ok_or("missing file (see --help)")?;
     check_options(&result)?;
-    Ok(Parsed::Run(result))
+    Ok(Parsed::Run(Box::new(result)))
 }
 
 fn value(parser: &mut lexopt::Parser) -> Result<String, String> {
@@ -154,11 +170,35 @@ fn command_name(text: &str) -> Result<CommandName, String> {
     }
 }
 
+impl Arguments {
+    /// True when `--add-*` or `--rm-*` is given: `updatekeys` edits the recipients of the file.
+    pub(crate) fn edits_recipients(&self) -> bool {
+        !(self.add_age.is_empty()
+            && self.rm_age.is_empty()
+            && self.add_vault.is_empty()
+            && self.rm_vault.is_empty())
+    }
+}
+
 /// Refuses options that mean nothing for the command.
 fn check_options(arguments: &Arguments) -> Result<(), String> {
     let sets_recipients = !arguments.age.is_empty() || !arguments.vault.is_empty();
     let sets_rule = arguments.encrypted_regex.is_some() || arguments.unencrypted_regex.is_some();
     match arguments.command {
+        CommandName::UpdateKeys
+            if arguments.edits_recipients() && (sets_recipients || arguments.config.is_some()) =>
+        {
+            Err(
+                "--add-* and --rm-* edit the recipients of the file: they cannot be used with \
+                 --age, --vault-transit or --config"
+                    .to_owned(),
+            )
+        }
+        _ if arguments.edits_recipients() && arguments.command != CommandName::UpdateKeys => Err(
+            "--add-age, --rm-age, --add-vault-transit and --rm-vault-transit only apply to \
+             updatekeys"
+                .to_owned(),
+        ),
         _ if arguments.encrypted_regex.is_some() && arguments.unencrypted_regex.is_some() => {
             Err("--encrypted-regex and --unencrypted-regex cannot be used together".to_owned())
         }

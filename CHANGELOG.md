@@ -6,6 +6,21 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-19
+
+### Added
+- Command line: `updatekeys --add-age`, `--rm-age`, `--add-vault-transit` and `--rm-vault-transit`
+  (comma-separated, repeatable) add and remove recipients, starting from those of the file
+  (`.sops.yaml` is not read). Removing an absent recipient, adding a present one or removing the last
+  one is an error.
+- Library: `rotate` encrypts the content of a file again for the given recipients, with a new data
+  key (like `sops rotate`); `Recipients::without_age` and `Recipients::without_vault`.
+
+### Changed
+- Command line: `updatekeys` gives the file a new data key, and encrypts every value again, whenever
+  it removes a recipient, so that a removed recipient who kept an old copy of the file cannot read
+  later versions. Adding recipients still keeps the data key.
+
 ## [0.2.1] - 2026-12-19
 
 ### Added
@@ -44,6 +59,7 @@ after a complete refactor of the code: its API is not compatible with 0.1.x.
 - `.deb` and `.rpm` packages for Debian 13+ and RHEL 9+ (x86_64 and aarch64), with a man page and
   bash, zsh and fish completions, built by `cargo xtask dist` and attached to each GitHub release.
 
-[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/rgroux/sops-mini/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/rgroux/sops-mini/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/rgroux/sops-mini/releases/tag/v0.2.0

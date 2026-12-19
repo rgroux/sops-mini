@@ -37,8 +37,15 @@ Encrypt a clear file (standard output, or \fB\-i\fR in place).
 List the recipients of a file.
 .TP
 .B updatekeys
-Set the recipients of a file from \fI.sops.yaml\fR.
+Set the recipients of a file from \fI.sops.yaml\fR, or add and remove some
+(\fB\-\-add\-*\fR, \fB\-\-rm\-*\fR).
 .SH OPTIONS
+.TP
+.BI \-\-add\-age " KEYS"
+Add age recipients to the file (updatekeys).
+.TP
+.BI \-\-add\-vault\-transit " URIS"
+Add OpenBao / Vault Transit keys to the file (updatekeys).
 .TP
 .BI \-\-age " KEYS"
 age recipients, comma-separated (age1\&... or age1pq1\&...).
@@ -67,6 +74,12 @@ Same as the input type (no conversion between formats).
 .BR \-q ", " \-\-quiet
 Do not show warnings (errors are still shown).
 .TP
+.BI \-\-rm\-age " KEYS"
+Remove age recipients from the file (updatekeys).
+.TP
+.BI \-\-rm\-vault\-transit " URIS"
+Remove OpenBao / Vault Transit keys from the file (updatekeys).
+.TP
 .BI \-\-unencrypted\-regex " REGEX"
 New files: leave clear the values with a key matching \fIREGEX\fR.
 .TP
@@ -85,6 +98,13 @@ those of the matching creation rule of \fI.sops.yaml\fR. Without both, they are 
 public key of the first age identity found (\fBSOPS_AGE_KEY\fR, \fBSOPS_AGE_KEY_FILE\fR, then
 \fI~/.config/sops/age/keys.txt\fR), and a warning names it (see \fB\-\-quiet\fR).
 \fBupdatekeys\fR never uses this default.
+.PP
+\fBupdatekeys\fR sets the recipients of a file to those of \fI.sops.yaml\fR. With \fB\-\-add\-age\fR,
+\fB\-\-rm\-age\fR, \fB\-\-add\-vault\-transit\fR and \fB\-\-rm\-vault\-transit\fR (comma-separated,
+repeatable), it starts from the recipients of the file instead, and \fI.sops.yaml\fR is not read.
+Removing a recipient that the file does not have, adding one that it has, or removing the last one is
+an error. When a recipient is removed, the file gets a new data key and every value is encrypted
+again: a removed recipient who kept an old copy of the file cannot read the new values.
 .SH ENVIRONMENT
 .TP
 .B SOPS_AGE_KEY
@@ -107,6 +127,7 @@ sops-mini encrypt -i secrets.yaml
 sops-mini decrypt secrets.yaml
 sops-mini edit secrets.yaml
 sops-mini updatekeys -y secrets.yaml
+sops-mini updatekeys --add-age age1\&... --rm-age age1\&... secrets.yaml
 .fi
 .SH SEE ALSO
 .BR sops (1),

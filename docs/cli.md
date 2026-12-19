@@ -8,15 +8,15 @@ binary file: its whole content is encrypted as one value.
 ## Installation
 ```sh
 cargo install sops-mini-cli                                   # crates.io
-cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.1 sops-mini-cli
+cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.2 sops-mini-cli
 ```
 Packages for Debian 13+ (`.deb`) and RHEL 9+ / Rocky Linux / AlmaLinux (`.rpm`), x86_64 and aarch64, are
 attached to each [GitHub release](https://github.com/rgroux/sops-mini/releases), with their
 `SHA256SUMS`. They install a static binary, the man page (`man sops-mini`) and the bash, zsh and fish
 completions:
 ```sh
-sudo apt install ./sops-mini_0.2.1-1_amd64.deb     # Debian
-sudo dnf install ./sops-mini-0.2.1-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
+sudo apt install ./sops-mini_0.2.2-1_amd64.deb     # Debian
+sudo dnf install ./sops-mini-0.2.2-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
 ```
 
 ## Commands
@@ -25,7 +25,7 @@ sudo dnf install ./sops-mini-0.2.1-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinu
 | `sops-mini encrypt FILE` | Encrypts a clear file (standard output, or `-i` in place) |
 | `sops-mini decrypt FILE` | Decrypts a file (standard output, or `-i` in place) |
 | `sops-mini edit FILE` | Opens the clear content in the editor and encrypts it back with the same data key; creates the file if missing |
-| `sops-mini updatekeys FILE` | Sets the recipients from `.sops.yaml` (or `--age` / `--vault-transit`), after confirmation |
+| `sops-mini updatekeys FILE` | Sets the recipients from `.sops.yaml` (or `--age` / `--vault-transit`), or adds and removes some (`--add-*`, `--rm-*`), after confirmation; see [Changing the recipients of a file](#changing-the-recipients-of-a-file) |
 | `sops-mini recipients FILE` | Lists the recipients, one per line |
 
 `FILE` may be `-` for standard input, with `--input-type`.
@@ -33,6 +33,8 @@ sudo dnf install ./sops-mini-0.2.1-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinu
 ## Options
 | Option | Meaning |
 |--------|---------|
+| `--add-age KEYS` | `updatekeys`: add age recipients to those of the file (comma-separated, repeatable) |
+| `--add-vault-transit URIS` | `updatekeys`: add OpenBao / Vault Transit keys to those of the file |
 | `--age KEYS` | age recipients, comma-separated, repeatable (`age1…`, `age1pq1…`) |
 | `--allow-mixed-pq` | Allow post-quantum and classic age recipients in one file |
 | `--config FILE` | `.sops.yaml` to use |
@@ -42,6 +44,8 @@ sudo dnf install ./sops-mini-0.2.1-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinu
 | `--input-type yaml\|json\|toml\|binary` | Format, when it cannot be taken from the file name |
 | `--output-type yaml\|json\|toml\|binary` | Must be the input format (no conversion) |
 | `-q`, `--quiet` | Do not show warnings (errors are still shown) |
+| `--rm-age KEYS` | `updatekeys`: remove age recipients from the file (comma-separated, repeatable) |
+| `--rm-vault-transit URIS` | `updatekeys`: remove OpenBao / Vault Transit keys from the file |
 | `--unencrypted-regex REGEX` | New files (encrypt, edit): leave clear the values with a key matching `REGEX` |
 | `--vault-transit URIS` | OpenBao / Vault Transit keys, comma-separated: `https://openbao:8200/v1/<engine>/keys/<key>` |
 | `-V`, `--version` | Show the version |
@@ -87,13 +91,32 @@ warning: no recipient given (--age, --vault-transit or .sops.yaml): encrypting f
 `updatekeys` never uses this default: it needs `.sops.yaml`. The library has no default recipient;
 recipients are always given explicitly.
 
+## Changing the recipients of a file
+`updatekeys` sets the recipients of a file to those of `.sops.yaml` (or of `--age` /
+`--vault-transit`). With `--add-age`, `--rm-age`, `--add-vault-transit` and `--rm-vault-transit`, it
+starts from the recipients of the file instead, and `.sops.yaml` is not read:
+```sh
+sops-mini updatekeys --add-age age1new… secrets.yaml
+sops-mini updatekeys --rm-age age1old… secrets.yaml
+sops-mini updatekeys --add-age age1pq1… --rm-age age1old… --allow-mixed-pq secrets.yaml
+```
+The change is shown and confirmed (`-y` skips the question). Removing a recipient that the file does not
+have, adding one that it already has, or removing the last one is an error; `--allow-mixed-pq` applies to
+the resulting list. These options cannot be mixed with `--age`, `--vault-transit` or `--config`.
+
+**Removing a recipient gives the file a new data key** (in both modes): every value is encrypted again.
+Without that, a removed recipient who kept an old copy of the file (a backup, the history of a
+repository) would still hold the data key, and so read the values of every later version. With it, that
+old copy is all they can read. Adding recipients keeps the data key and the encrypted values.
+
 ## Editor
 `edit` runs `$SOPS_EDITOR`, else `$EDITOR`, else `vi`; the variable may contain arguments
 (`code --wait`). The clear content is written to a file in a private temporary directory (mode `0700`
 on Unix), overwritten with zeros and removed afterwards. An unchanged file is not rewritten.
 
 ## Differences with `sops`
-- Only the commands above; no `rotate`, `exec-env`, `publish`, `keyservice`, `filestatus`.
+- Only the commands above; no `rotate`, `exec-env`, `publish`, `keyservice`, `filestatus`. `updatekeys`
+  gives the file a new data key when it removes a recipient (sops keeps it until `sops rotate`).
 - Comments are kept in clear (sops would encrypt them).
 - No conversion between formats; dotenv and INI files are refused.
 - `.toml` files are TOML documents (sops would treat them as binary files).

@@ -71,6 +71,28 @@ pub(crate) fn update_recipients<B: Backend>(
     Ok(B::assemble(&opened.encrypted_values, &metadata))
 }
 
+/// Encrypts the content of an existing file again for `recipients`, with a new data key.
+pub(crate) fn rotate<B: Backend>(
+    existing: &str,
+    identities: &Identities,
+    recipients: &Recipients,
+    options: &Options,
+) -> Result<String, Error> {
+    let opened = B::open(existing, identities)?;
+    let rules = &opened.metadata.rules;
+    let data_key = DataKey::generate()?;
+    let wrapped = wrap_for_recipients(
+        &data_key,
+        recipients,
+        identities,
+        &Wrapped::default(),
+        options,
+    )?;
+    let (values, mac) = B::encrypt_values(&opened.clear, &data_key, rules)?;
+    let metadata = seal_metadata(&data_key, &mac, wrapped, rules)?;
+    Ok(B::assemble(&values, &metadata))
+}
+
 /// Metadata with new keys, a new `lastmodified` and the MAC encrypted with it, written with `rules`.
 fn seal_metadata(
     data_key: &DataKey,

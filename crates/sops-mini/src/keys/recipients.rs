@@ -117,6 +117,20 @@ impl Recipients {
         self
     }
 
+    /// Removes an age recipient (every occurrence); nothing happens if it is not there.
+    #[must_use]
+    pub fn without_age(mut self, recipient: &str) -> Self {
+        self.age.retain(|age| age != recipient);
+        self
+    }
+
+    /// Removes an OpenBao / Vault Transit key (every occurrence); nothing happens if it is not there.
+    #[must_use]
+    pub fn without_vault(mut self, key: &VaultKey) -> Self {
+        self.vault.retain(|vault| vault != key);
+        self
+    }
+
     /// age recipients, in the order they were added.
     #[must_use]
     pub fn age(&self) -> &[String] {

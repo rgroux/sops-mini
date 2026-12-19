@@ -7,9 +7,11 @@ _sops-mini() {
         'edit:Edit a file in $SOPS_EDITOR / $EDITOR (creates it if missing)'
         'encrypt:Encrypt a clear file'
         'recipients:List the recipients of a file'
-        'updatekeys:Set the recipients of a file from .sops.yaml'
+        'updatekeys:Set the recipients of a file from .sops.yaml, or add and remove some'
     )
     _arguments -s \
+        '--add-age=[add age recipients to the file (updatekeys)]:keys' \
+        '--add-vault-transit=[add OpenBao / Vault Transit keys to the file (updatekeys)]:uris' \
         '--age=[age recipients, comma-separated]:keys' \
         '--allow-mixed-pq[allow post-quantum and classic age recipients in one file]' \
         '--config=[.sops.yaml to use]:file:_files' \
@@ -19,6 +21,8 @@ _sops-mini() {
         '--input-type=[input type]:type:(yaml json toml binary)' \
         '--output-type=[output type]:type:(yaml json toml binary)' \
         '(-q --quiet)'{-q,--quiet}'[do not show warnings]' \
+        '--rm-age=[remove age recipients from the file (updatekeys)]:keys' \
+        '--rm-vault-transit=[remove OpenBao / Vault Transit keys from the file (updatekeys)]:uris' \
         '--unencrypted-regex=[new files: leave clear the values with a key matching REGEX]:regex' \
         '--vault-transit=[OpenBao / Vault Transit keys, comma-separated]:uris' \
         '(- *)'{-V,--version}'[show the version]' \

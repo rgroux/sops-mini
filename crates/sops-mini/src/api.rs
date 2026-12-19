@@ -118,6 +118,10 @@ pub fn reencrypt(
 /// The data key and the encrypted values are unchanged: the key is wrapped again for new recipients,
 /// entries of unchanged recipients are kept. The existing file is fully verified first.
 ///
+/// A removed recipient who kept an older copy of the file (a backup, the history of a repository)
+/// still has the data key, and so can read the values of this file and of its next versions. Use
+/// [`rotate`] when removing recipients.
+///
 /// # Errors
 /// The errors of [`decrypt`] for `existing`, and the recipient errors of [`encrypt`].
 pub fn update_recipients(
@@ -130,6 +134,28 @@ pub fn update_recipients(
     with_backend!(
         format,
         operations::update_recipients::<B>(existing, identities, recipients, options)
+    )
+}
+
+/// Encrypts the content of an existing file again, for `recipients`, with a new data key (like
+/// `sops rotate`). Every value is encrypted again; the encryption rule of the file is kept.
+///
+/// After this, the old data key opens nothing new: a removed recipient who kept an older copy of the
+/// file can read that copy, but neither this version nor the next ones. The existing file is fully
+/// verified first.
+///
+/// # Errors
+/// The errors of [`decrypt`] for `existing`, and the recipient errors of [`encrypt`].
+pub fn rotate(
+    existing: &str,
+    format: Format,
+    identities: &Identities,
+    recipients: &Recipients,
+    options: &Options,
+) -> Result<String, Error> {
+    with_backend!(
+        format,
+        operations::rotate::<B>(existing, identities, recipients, options)
     )
 }
 

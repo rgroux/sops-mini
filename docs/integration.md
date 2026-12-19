@@ -11,9 +11,9 @@ sops-mini = "0.2"
 ### From git (HTTPS or SSH)
 ```toml
 [dependencies]
-sops-mini = { git = "https://github.com/rgroux/sops-mini.git", tag = "v0.2.1" }
+sops-mini = { git = "https://github.com/rgroux/sops-mini.git", tag = "v0.2.2" }
 # or
-sops-mini = { git = "ssh://git@github.com/rgroux/sops-mini.git", tag = "v0.2.1" }
+sops-mini = { git = "ssh://git@github.com/rgroux/sops-mini.git", tag = "v0.2.2" }
 ```
 Always pin a `tag` (or a `rev`), never a branch. Cargo finds the `sops-mini` package inside the workspace.
 
@@ -54,7 +54,8 @@ fn example() -> Result<(), sops_mini::Error> {
     Ok(())
 }
 ```
-Other functions: `update_recipients` (add or remove recipients, like `sops updatekeys`), `recipients`
+Other functions: `update_recipients` (add or remove recipients, like `sops updatekeys`), `rotate`
+(new data key, every value encrypted again: use it when removing recipients), `recipients`
 (list them without a key), `detect_format` (format from a file name). With the `vault` feature
 (OpenBao / Vault Transit),
 `Recipients::with_vault(VaultKey::from_uri("https://openbao:8200/v1/transit/keys/sops")?)` and

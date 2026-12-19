@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 use sops_mini::{
-    Format, Identities, Options, Recipients, decrypt, encrypt, reencrypt, update_recipients,
+    Format, Identities, Options, Recipients, decrypt, encrypt, reencrypt, rotate, update_recipients,
 };
 
 use crate::support::{assert_same_document, identities, recipient, reference, run_sops, sops_bin};
@@ -99,8 +99,39 @@ fn interop_with_sops() {
         );
     }
 
+    rotated_for_one_recipient(&sops_bin, &file, &shared);
+
     empty_document(&sops_bin, &work);
     fs::remove_dir_all(&work).unwrap();
+}
+
+/// A new data key, for classic-2 only: sops reads it with classic-2 and refuses classic-1.
+fn rotated_for_one_recipient(sops_bin: &Path, file: &Path, shared: &str) {
+    let file_arg = file.to_str().unwrap();
+    let rotated = rotate(
+        shared,
+        Format::Yaml,
+        &identities("age-classic-2"),
+        &Recipients::new().with_age(recipient("age-classic-2")),
+        &Options::new(),
+    )
+    .unwrap();
+    fs::write(file, &rotated).unwrap();
+    assert_same_document(
+        &run_sops(sops_bin, "age-classic-2", &["decrypt", file_arg]),
+        "a: 2\nb: three\n",
+        "rotated",
+    );
+    let refused = std::process::Command::new(sops_bin)
+        .args(["decrypt", file_arg])
+        .env(
+            "SOPS_AGE_KEY_FILE",
+            crate::support::key_path("age-classic-1"),
+        )
+        .env_remove("SOPS_AGE_KEY")
+        .output()
+        .unwrap();
+    assert!(!refused.status.success());
 }
 
 /// An empty document (`{}`) is written as the `sops` section alone, by sops and by sops-mini, and

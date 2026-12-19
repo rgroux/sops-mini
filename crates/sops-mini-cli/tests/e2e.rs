@@ -21,6 +21,9 @@ mod cli_sops_config;
 #[path = "e2e/cli_default_recipient.rs"]
 mod cli_default_recipient;
 
+#[path = "e2e/cli_add_remove_recipients.rs"]
+mod cli_add_remove_recipients;
+
 #[cfg(unix)]
 #[path = "e2e/cli_edit.rs"]
 mod cli_edit;

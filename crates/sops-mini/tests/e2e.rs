@@ -48,6 +48,9 @@ mod reencrypt_keeps_data_key;
 #[path = "e2e/update_recipients_add_remove.rs"]
 mod update_recipients_add_remove;
 
+#[path = "e2e/rotate_data_key.rs"]
+mod rotate_data_key;
+
 #[path = "e2e/encrypt_round_trip_proptest.rs"]
 mod encrypt_round_trip_proptest;
 

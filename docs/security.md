@@ -30,6 +30,12 @@
   keys: age entries are always tried first, without network.
 - `lastmodified` and the encrypted values are authenticated (through the MAC and AES-GCM).
 
+## Removing a recipient
+A recipient who could open a file holds its data key. `sops-mini updatekeys` therefore gives the file a
+new data key whenever it removes a recipient, and encrypts every value again (`rotate` in the library;
+`update_recipients` alone keeps the data key). The removed recipient can still read any copy they kept
+of the older versions: change the secrets themselves if they must not know them.
+
 ## OpenBao / Vault Transit (feature `vault`)
 - TLS uses the operating system trust store (an internal CA must be installed in it); certificate checks
   cannot be disabled.

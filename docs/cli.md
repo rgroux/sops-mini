@@ -31,6 +31,9 @@ sudo dnf install ./sops-mini-0.2.3-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinu
 `FILE` may be `-` for standard input, with `--input-type`.
 
 ## Options
+Each command takes only its own options (`sops-mini COMMAND --help` lists them); another option is an
+error.
+
 | Option | Meaning |
 |--------|---------|
 | `--add-age KEYS` | `updatekeys`: add age recipients to those of the file (comma-separated, repeatable) |
@@ -39,7 +42,7 @@ sudo dnf install ./sops-mini-0.2.3-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinu
 | `--allow-mixed-pq` | Allow post-quantum and classic age recipients in one file |
 | `--config FILE` | `.sops.yaml` to use |
 | `--encrypted-regex REGEX` | New files (encrypt, edit): encrypt only the values with a key matching `REGEX` |
-| `-h`, `--help` | Show the help (also shown when `sops-mini` runs without arguments) |
+| `-h`, `--help` | Show the help (also shown when `sops-mini` runs without arguments); with a command, `sops-mini COMMAND --help` or `sops-mini help COMMAND`, the help of the command: its options and examples |
 | `-i`, `--in-place` | Write the result to `FILE` (encrypt, decrypt) |
 | `--input-type yaml\|json\|toml\|binary` | Format, when it cannot be taken from the file name |
 | `--output-type yaml\|json\|toml\|binary` | Must be the input format (no conversion) |

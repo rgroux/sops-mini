@@ -6,6 +6,7 @@
 mod args;
 mod commands;
 mod error;
+mod help;
 mod keys_lookup;
 mod sops_config;
 
@@ -24,8 +25,8 @@ fn main() -> ExitCode {
             eprintln!("sops-mini: {error}");
             ExitCode::from(USAGE)
         }
-        Ok(Parsed::Help) => {
-            print!("{}", args::HELP);
+        Ok(Parsed::Help(command)) => {
+            print!("{}", command.map_or(help::GENERAL, help::of));
             ExitCode::SUCCESS
         }
         Ok(Parsed::Version) => {

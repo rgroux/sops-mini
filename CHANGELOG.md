@@ -6,6 +6,15 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Command line: help of each command, with its options and examples: `sops-mini COMMAND --help`,
+  `-h` or `sops-mini help COMMAND`. `sops-mini --help` lists the commands and the options of every
+  command.
+
+### Changed
+- Command line: an option that a command does not take is an error that points to the help of the
+  command (for example `--config` with `decrypt` or `recipients`, `--allow-mixed-pq` with `decrypt`).
+
 ## [0.2.3] - 2026-12-19
 
 ### Added

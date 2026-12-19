@@ -1,6 +1,7 @@
 use std::ffi::OsString;
 
-use super::{CommandName, HELP, Parsed, parse};
+use super::{CommandName, Parsed, parse};
+use crate::help;
 
 fn run(arguments: &[&str]) -> Result<Parsed, String> {
     parse(arguments.iter().map(OsString::from))
@@ -26,9 +27,25 @@ fn encrypt_with_recipients() {
 
 #[test]
 fn help_and_version() {
-    assert_eq!(run(&["--help"]), Ok(Parsed::Help));
-    assert_eq!(run(&[]), Ok(Parsed::Help));
+    assert_eq!(run(&["--help"]), Ok(Parsed::Help(None)));
+    assert_eq!(run(&[]), Ok(Parsed::Help(None)));
+    assert_eq!(run(&["help"]), Ok(Parsed::Help(None)));
     assert_eq!(run(&["decrypt", "-V"]), Ok(Parsed::Version));
+    let updatekeys = Ok(Parsed::Help(Some(CommandName::UpdateKeys)));
+    assert_eq!(run(&["updatekeys", "--help"]), updatekeys);
+    assert_eq!(run(&["-h", "updatekeys"]), updatekeys);
+    assert_eq!(
+        run(&["updatekeys", "--rm-age", "x", "-h", "a", "b"]),
+        updatekeys
+    );
+    assert_eq!(run(&["help", "updatekeys"]), updatekeys);
+    assert!(
+        run(&["help", "rotate"])
+            .unwrap_err()
+            .contains("unknown command")
+    );
+    // After `--`, `-h` is a file name.
+    assert!(matches!(run(&["decrypt", "--", "-h"]), Ok(Parsed::Run(_))));
 }
 
 #[test]
@@ -40,18 +57,30 @@ fn errors() {
             .unwrap_err()
             .contains("unknown command")
     );
-    assert!(
-        run(&["decrypt", "--age", "x", "f"])
-            .unwrap_err()
-            .contains("--age")
+    assert_eq!(
+        run(&["decrypt", "--rm-age", "x", "f"]).unwrap_err(),
+        "--rm-age does not apply to decrypt (see `sops-mini decrypt --help`)"
     );
+    for (arguments, option) in [
+        (&["decrypt", "--age", "x", "f"][..], "--age does not apply"),
+        (&["edit", "-i", "f"], "--in-place does not apply to edit"),
+        (&["encrypt", "-y", "f"], "--yes does not apply"),
+        (&["--yes", "encrypt", "f"], "--yes does not apply"),
+        (
+            &["recipients", "--config", "c", "f"],
+            "--config does not apply",
+        ),
+    ] {
+        assert!(
+            run(arguments).unwrap_err().contains(option),
+            "{arguments:?}"
+        );
+    }
     assert!(
-        run(&["edit", "-i", "f"])
+        run(&["decrypt", "--bogus", "f"])
             .unwrap_err()
-            .contains("--in-place")
+            .contains("(see `sops-mini decrypt --help`)")
     );
-    assert!(run(&["encrypt", "-y", "f"]).unwrap_err().contains("--yes"));
-    assert!(run(&["decrypt", "--bogus", "f"]).is_err());
     assert!(run(&["decrypt", "a", "b"]).is_err());
 }
 
@@ -82,15 +111,15 @@ fn encryption_rules_for_new_files() {
         assert!(
             run(&[command, "--encrypted-regex", "a", "s.yaml"])
                 .unwrap_err()
-                .contains("only apply to encrypt and edit"),
+                .contains("--encrypted-regex does not apply"),
             "{command}"
         );
     }
 }
 
-/// Names of a section of the help (`Commands:` or `Options:`): commands, long option names.
-fn help_names(title: &str) -> Vec<String> {
-    HELP.split(title)
+/// Names of a section of a help (`Commands:` or `Options:`): commands, long option names.
+fn help_names(text: &str, title: &str) -> Vec<String> {
+    text.split(title)
         .nth(1)
         .unwrap_or_default()
         .lines()
@@ -112,15 +141,96 @@ fn help_names(title: &str) -> Vec<String> {
         .collect()
 }
 
-/// Commands and options are listed in alphabetical order in the help.
+const COMMANDS: [CommandName; 5] = [
+    CommandName::Decrypt,
+    CommandName::Edit,
+    CommandName::Encrypt,
+    CommandName::Recipients,
+    CommandName::UpdateKeys,
+];
+
+/// Every option of every help: the general one, then those of the commands.
+fn all_options() -> Vec<String> {
+    let mut options = help_names(help::GENERAL, "Options of every command:");
+    for command in COMMANDS {
+        options.extend(help_names(help::of(command), "Options:"));
+    }
+    options.sort();
+    options.dedup();
+    options
+}
+
+/// Commands and options are listed in alphabetical order in every help.
 #[test]
-fn help_is_sorted() {
-    for title in ["Commands:", "Options:"] {
-        let names = help_names(title);
+fn helps_are_sorted() {
+    let mut sections = vec![
+        help_names(help::GENERAL, "Commands:"),
+        help_names(help::GENERAL, "Options of every command:"),
+    ];
+    sections.extend(COMMANDS.map(|command| help_names(help::of(command), "Options:")));
+    for names in sections {
         let mut sorted = names.clone();
         sorted.sort();
-        assert!(names.len() > 4, "{title} {names:?}");
-        assert_eq!(names, sorted, "{title}");
+        assert!(names.len() >= 3, "{names:?}");
+        assert_eq!(names, sorted);
+    }
+    assert_eq!(
+        help_names(help::GENERAL, "Commands:"),
+        COMMANDS.map(CommandName::name)
+    );
+}
+
+/// The help of a command lists exactly the options that the command accepts.
+#[test]
+fn command_helps_follow_the_parser() {
+    for command in COMMANDS {
+        let name = command.name();
+        let text = help::of(command);
+        assert!(text.starts_with(&format!("sops-mini {name}: ")), "{name}");
+        assert!(
+            text.contains(&format!("Usage: sops-mini {name} ")),
+            "{name}"
+        );
+        let mut listed: Vec<String> = help_names(text, "Options:")
+            .into_iter()
+            .filter(|option| !matches!(option.as_str(), "--help" | "--version"))
+            .collect();
+        listed.sort();
+        let accepted: Vec<String> = command
+            .options()
+            .iter()
+            .map(|option| format!("--{option}"))
+            .collect();
+        assert_eq!(listed, accepted, "{name}");
+        // Each accepted option parses, each other one is refused.
+        for option in all_options() {
+            let value = if matches!(
+                option.as_str(),
+                "--allow-mixed-pq" | "--in-place" | "--quiet" | "--yes" | "--help" | "--version"
+            ) {
+                None
+            } else {
+                Some("x")
+            };
+            if matches!(option.as_str(), "--help" | "--version") {
+                continue;
+            }
+            let mut arguments = vec![name, option.as_str()];
+            arguments.extend(value);
+            arguments.push("f");
+            let result = run(&arguments);
+            if accepted.contains(&option) {
+                assert!(
+                    !matches!(&result, Err(error) if error.contains("does not apply")),
+                    "{arguments:?}"
+                );
+            } else {
+                assert!(
+                    result.unwrap_err().contains("does not apply"),
+                    "{arguments:?}"
+                );
+            }
+        }
     }
 }
 
@@ -139,17 +249,17 @@ fn packaging_files_follow_the_help() {
     let bash = read("completions/sops-mini.bash");
     let zsh = read("completions/_sops-mini");
     let fish = read("completions/sops-mini.fish");
-    for command in help_names("Commands:") {
+    for command in COMMANDS.map(CommandName::name) {
         for (file, text) in [
             ("man", &man),
             ("bash", &bash),
             ("zsh", &zsh),
             ("fish", &fish),
         ] {
-            assert!(text.contains(&command), "{file}: {command}");
+            assert!(text.contains(command), "{file}: {command}");
         }
     }
-    for option in help_names("Options:") {
+    for option in all_options() {
         let long = option.trim_start_matches('-');
         assert!(man.contains(&option.replace('-', "\\-")), "man: {option}");
         assert!(bash.contains(&option), "bash: {option}");

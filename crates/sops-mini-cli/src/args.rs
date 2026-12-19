@@ -5,57 +5,6 @@ use std::path::PathBuf;
 
 use lexopt::prelude::*;
 
-/// Help text (`--help`).
-pub(crate) const HELP: &str = "\
-sops-mini: SOPS-compatible encryption of YAML, JSON and binary files with age and OpenBao / Vault
-Transit keys. TOML files are also supported (sops-mini extension, not readable by sops). Like sops, files
-whose name is not .yaml, .yml, .json, .toml, .env or .ini are binary files.
-
-Usage: sops-mini <COMMAND> [OPTIONS] <FILE>
-Without arguments, sops-mini shows this help.
-
-Commands:
-  decrypt     Decrypt a file
-  edit        Edit a file in $SOPS_EDITOR / $EDITOR (creates it if missing)
-  encrypt     Encrypt a clear file
-  recipients  List the recipients of a file
-  updatekeys  Set the recipients of a file from .sops.yaml, or add and remove some
-
-Options:
-      --add-age <KEYS>     Add age recipients to the file (updatekeys)
-      --add-vault-transit <URIS>
-                           Add OpenBao / Vault Transit keys to the file (updatekeys)
-      --age <KEYS>         age recipients, comma-separated (age1… or age1pq1…)
-      --allow-mixed-pq     Allow post-quantum and classic age recipients in one file
-      --config <FILE>      .sops.yaml to use (default: searched from the current directory)
-      --encrypted-regex <REGEX>
-                           New files: encrypt only the values with a key matching REGEX
-  -h, --help               Show this help
-  -i, --in-place           Write the result to FILE instead of standard output
-      --input-type <TYPE>  yaml, json, toml or binary (default: from the file name)
-      --output-type <TYPE> Same as the input type (no conversion between formats)
-  -q, --quiet              Do not show warnings (errors are still shown)
-      --rm-age <KEYS>      Remove age recipients from the file (updatekeys)
-      --rm-vault-transit <URIS>
-                           Remove OpenBao / Vault Transit keys from the file (updatekeys)
-      --unencrypted-regex <REGEX>
-                           New files: leave clear the values with a key matching REGEX
-      --vault-transit <URIS>
-                           OpenBao / Vault Transit keys, comma-separated
-                           (https://openbao:8200/v1/transit/keys/name)
-  -V, --version            Show the version
-  -y, --yes                updatekeys: do not ask for confirmation
-
-Keys: age identities from SOPS_AGE_KEY, SOPS_AGE_KEY_FILE and the user configuration
-(sops/age/keys.txt); OpenBao / Vault token from BAO_TOKEN, VAULT_TOKEN or ~/.vault-token.
-New files without --age, --vault-transit nor .sops.yaml are encrypted for the public key of the first
-of these age identities, with a warning.
-updatekeys --add-*/--rm-* starts from the recipients of the file (.sops.yaml is not read). When
-updatekeys removes a recipient, the file gets a new data key and every value is encrypted again.
-updatekeys also takes several files, directories (searched for sops files, recursively) and quoted
-patterns ('secrets/**/*.yaml'): every file is checked before any is written.
-";
-
 /// A command to run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum CommandName {
@@ -65,6 +14,64 @@ pub(crate) enum CommandName {
     Edit,
     UpdateKeys,
     Recipients,
+}
+
+impl CommandName {
+    /// Name on the command line.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Encrypt => "encrypt",
+            Self::Decrypt => "decrypt",
+            Self::Edit => "edit",
+            Self::UpdateKeys => "updatekeys",
+            Self::Recipients => "recipients",
+        }
+    }
+
+    /// Long names of the options of the command (besides `--help` and `--version`).
+    fn options(self) -> &'static [&'static str] {
+        match self {
+            Self::Encrypt => &[
+                "age",
+                "allow-mixed-pq",
+                "config",
+                "encrypted-regex",
+                "in-place",
+                "input-type",
+                "output-type",
+                "quiet",
+                "unencrypted-regex",
+                "vault-transit",
+            ],
+            Self::Decrypt => &["in-place", "input-type", "output-type", "quiet"],
+            Self::Edit => &[
+                "age",
+                "allow-mixed-pq",
+                "config",
+                "encrypted-regex",
+                "input-type",
+                "output-type",
+                "quiet",
+                "unencrypted-regex",
+                "vault-transit",
+            ],
+            Self::UpdateKeys => &[
+                "add-age",
+                "add-vault-transit",
+                "age",
+                "allow-mixed-pq",
+                "config",
+                "input-type",
+                "output-type",
+                "quiet",
+                "rm-age",
+                "rm-vault-transit",
+                "vault-transit",
+                "yes",
+            ],
+            Self::Recipients => &["input-type", "output-type", "quiet"],
+        }
+    }
 }
 
 /// Parsed arguments of a command.
@@ -98,25 +105,33 @@ pub(crate) struct Arguments {
 /// Result of the parsing.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Parsed {
-    Help,
+    /// The general help, or the help of a command.
+    Help(Option<CommandName>),
     Version,
     Run(Box<Arguments>),
 }
 
 /// Parses the arguments (without the program name). No argument at all means `--help`.
 pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Parsed, String> {
-    let mut arguments = arguments.into_iter().peekable();
-    if arguments.peek().is_none() {
-        return Ok(Parsed::Help);
+    let arguments: Vec<OsString> = arguments.into_iter().collect();
+    if arguments.is_empty() {
+        return Ok(Parsed::Help(None));
+    }
+    if let Some(help) = help_request(&arguments)? {
+        return Ok(help);
     }
     let mut parser = lexopt::Parser::from_args(arguments);
     let mut command = None;
     let mut file = None;
+    // Long names of the options given, checked against the command once it is known.
+    let mut used: Vec<&'static str> = Vec::new();
     // `command` and `file` are set once the loop has checked that they were given.
     let mut result = Arguments::default();
     while let Some(argument) = parser.next().map_err(|error| error.to_string())? {
+        if let Some(name) = long_name(&argument) {
+            used.push(name);
+        }
         match argument {
-            Short('h') | Long("help") => return Ok(Parsed::Help),
             Short('V') | Long("version") => return Ok(Parsed::Version),
             Short('i') | Long("in-place") => result.in_place = true,
             Short('y') | Long("yes") => result.yes = true,
@@ -142,13 +157,75 @@ pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Par
             Value(path) if command == Some(CommandName::UpdateKeys) => {
                 result.more_files.push(PathBuf::from(path));
             }
-            other => return Err(other.unexpected().to_string()),
+            other => {
+                let help = command.map_or_else(
+                    || "sops-mini --help".to_owned(),
+                    |command: CommandName| format!("sops-mini {} --help", command.name()),
+                );
+                return Err(format!("{} (see `{help}`)", other.unexpected()));
+            }
         }
     }
-    result.command = command.ok_or("missing command (see --help)")?;
-    result.file = file.ok_or("missing file (see --help)")?;
+    result.command = command.ok_or("missing command (see `sops-mini --help`)")?;
+    let name = result.command.name();
+    if let Some(option) = used
+        .iter()
+        .find(|option| !result.command.options().contains(option))
+    {
+        return Err(format!(
+            "--{option} does not apply to {name} (see `sops-mini {name} --help`)"
+        ));
+    }
+    result.file = file.ok_or_else(|| format!("missing file (see `sops-mini {name} --help`)"))?;
     check_options(&result)?;
     Ok(Parsed::Run(Box::new(result)))
+}
+
+/// `--help` or `-h` anywhere (before `--`), or the `help` command: the help to show.
+fn help_request(arguments: &[OsString]) -> Result<Option<Parsed>, String> {
+    let words: Vec<&str> = arguments
+        .iter()
+        .map_while(|argument| argument.to_str())
+        .take_while(|word| *word != "--")
+        .collect();
+    if words.first() == Some(&"help") {
+        return match words.get(1) {
+            None => Ok(Some(Parsed::Help(None))),
+            Some(name) => command_name(name).map(|command| Some(Parsed::Help(Some(command)))),
+        };
+    }
+    if words.iter().any(|word| matches!(*word, "-h" | "--help")) {
+        let command = words.iter().find_map(|word| command_name(word).ok());
+        return Ok(Some(Parsed::Help(command)));
+    }
+    Ok(None)
+}
+
+/// Long name of an option, short options included (`-i` is `in-place`).
+fn long_name(argument: &lexopt::Arg<'_>) -> Option<&'static str> {
+    const LONG: [&str; 14] = [
+        "add-age",
+        "add-vault-transit",
+        "age",
+        "allow-mixed-pq",
+        "config",
+        "encrypted-regex",
+        "in-place",
+        "input-type",
+        "output-type",
+        "quiet",
+        "rm-age",
+        "rm-vault-transit",
+        "unencrypted-regex",
+        "vault-transit",
+    ];
+    match argument {
+        Short('i') => Some("in-place"),
+        Short('q') => Some("quiet"),
+        Short('y') | Long("yes") => Some("yes"),
+        Long(name) => LONG.iter().find(|long| *long == name).copied(),
+        _ => None,
+    }
 }
 
 fn value(parser: &mut lexopt::Parser) -> Result<String, String> {
@@ -173,7 +250,9 @@ fn command_name(text: &str) -> Result<CommandName, String> {
         "edit" => Ok(CommandName::Edit),
         "updatekeys" => Ok(CommandName::UpdateKeys),
         "recipients" => Ok(CommandName::Recipients),
-        other => Err(format!("unknown command `{other}` (see --help)")),
+        other => Err(format!(
+            "unknown command `{other}` (see `sops-mini --help`)"
+        )),
     }
 }
 
@@ -187,47 +266,20 @@ impl Arguments {
     }
 }
 
-/// Refuses options that mean nothing for the command.
+/// Refuses options that cannot be used together.
 fn check_options(arguments: &Arguments) -> Result<(), String> {
     let sets_recipients = !arguments.age.is_empty() || !arguments.vault.is_empty();
-    let sets_rule = arguments.encrypted_regex.is_some() || arguments.unencrypted_regex.is_some();
-    match arguments.command {
-        CommandName::UpdateKeys
-            if arguments.edits_recipients() && (sets_recipients || arguments.config.is_some()) =>
-        {
-            Err(
-                "--add-* and --rm-* edit the recipients of the file: they cannot be used with \
-                 --age, --vault-transit or --config"
-                    .to_owned(),
-            )
-        }
-        _ if arguments.edits_recipients() && arguments.command != CommandName::UpdateKeys => Err(
-            "--add-age, --rm-age, --add-vault-transit and --rm-vault-transit only apply to \
-             updatekeys"
-                .to_owned(),
-        ),
-        _ if arguments.encrypted_regex.is_some() && arguments.unencrypted_regex.is_some() => {
-            Err("--encrypted-regex and --unencrypted-regex cannot be used together".to_owned())
-        }
-        CommandName::Decrypt | CommandName::UpdateKeys | CommandName::Recipients if sets_rule => {
-            Err(
-                "--encrypted-regex and --unencrypted-regex only apply to encrypt and edit"
-                    .to_owned(),
-            )
-        }
-        CommandName::Decrypt | CommandName::Recipients if sets_recipients => {
-            Err("--age and --vault-transit only apply to encrypt and edit".to_owned())
-        }
-        CommandName::Edit | CommandName::UpdateKeys | CommandName::Recipients
-            if arguments.in_place =>
-        {
-            Err("--in-place only applies to encrypt and decrypt".to_owned())
-        }
-        _ if arguments.yes && arguments.command != CommandName::UpdateKeys => {
-            Err("--yes only applies to updatekeys".to_owned())
-        }
-        _ => Ok(()),
+    if arguments.encrypted_regex.is_some() && arguments.unencrypted_regex.is_some() {
+        return Err("--encrypted-regex and --unencrypted-regex cannot be used together".to_owned());
     }
+    if arguments.edits_recipients() && (sets_recipients || arguments.config.is_some()) {
+        return Err(
+            "--add-* and --rm-* edit the recipients of the file: they cannot be used with --age, \
+             --vault-transit or --config"
+                .to_owned(),
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]

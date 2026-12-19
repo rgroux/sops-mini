@@ -22,7 +22,7 @@ jobs:
     # A pull request from a branch of this repository already ran on its push: only forks run here.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -36,7 +36,7 @@ jobs:
     # A pull request from a branch of this repository already ran on its push: only forks run here.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.MSRV }}
@@ -48,7 +48,7 @@ jobs:
     # A pull request from a branch of this repository already ran on its push: only forks run here.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       # Installs cargo-deny into .tools/ when the runner has none.
       - run: cargo xtask deny
@@ -70,7 +70,7 @@ jobs:
       BAO_ADDR: http://127.0.0.1:8200
       BAO_TOKEN: ci-root-token
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Install sops (checksum verified)
         run: |

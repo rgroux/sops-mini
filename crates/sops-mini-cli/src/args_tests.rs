@@ -160,6 +160,16 @@ fn all_options() -> Vec<String> {
     options
 }
 
+/// The full help is the general help followed by the help of every command.
+#[test]
+fn full_help_holds_every_command_help() {
+    let full = help::full();
+    assert!(full.starts_with(help::GENERAL));
+    for command in COMMANDS {
+        assert!(full.contains(help::of(command)), "{}", command.name());
+    }
+}
+
 /// Commands and options are listed in alphabetical order in every help.
 #[test]
 fn helps_are_sorted() {

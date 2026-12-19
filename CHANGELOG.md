@@ -8,8 +8,8 @@ All notable changes are documented here. The format follows
 
 ### Added
 - Command line: help of each command, with its options and examples: `sops-mini COMMAND --help`,
-  `-h` or `sops-mini help COMMAND`. `sops-mini --help` lists the commands and the options of every
-  command.
+  `-h` or `sops-mini help COMMAND`. `sops-mini --help` shows the full help: the commands, then the
+  help of every command.
 
 ### Changed
 - Command line: an option that a command does not take is an error that points to the help of the

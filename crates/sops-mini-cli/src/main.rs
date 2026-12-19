@@ -26,7 +26,10 @@ fn main() -> ExitCode {
             ExitCode::from(USAGE)
         }
         Ok(Parsed::Help(command)) => {
-            print!("{}", command.map_or(help::GENERAL, help::of));
+            match command {
+                Some(command) => print!("{}", help::of(command)),
+                None => print!("{}", help::full()),
+            }
             ExitCode::SUCCESS
         }
         Ok(Parsed::Version) => {

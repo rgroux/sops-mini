@@ -1,4 +1,4 @@
-//! Help (with `--help` or without any argument), the help of each command, and version.
+//! Full help (`--help` or no argument), the help of one command, and version.
 
 use crate::support::{Workspace, assert_success, stdout};
 
@@ -9,7 +9,12 @@ fn cli_help() {
         let output = workspace.run(None, arguments, &[]);
         assert_success(&output);
         assert!(stdout(&output).starts_with("sops-mini: "), "{arguments:?}");
-        assert!(stdout(&output).contains("updatekeys"), "{arguments:?}");
+        // The full help: every command with its options.
+        assert!(
+            stdout(&output).contains("sops-mini updatekeys: "),
+            "{arguments:?}"
+        );
+        assert!(stdout(&output).contains("--rm-age"), "{arguments:?}");
     }
     // The help of a command: its own options only.
     for arguments in [

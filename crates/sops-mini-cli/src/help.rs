@@ -1,9 +1,9 @@
-//! Help texts: the general help (`--help`, or no argument) and the help of each command
-//! (`sops-mini <COMMAND> --help`, or `sops-mini help <COMMAND>`).
+//! Help texts: the full help (`--help`, or no argument: the general help followed by the help of every
+//! command) and the help of one command (`sops-mini <COMMAND> --help`, or `sops-mini help <COMMAND>`).
 
 use crate::args::CommandName;
 
-/// General help: the commands and the options of every command.
+/// General help: the commands and the options of every command (the start of the full help).
 pub(crate) const GENERAL: &str = "\
 sops-mini: SOPS-compatible encryption of YAML, JSON and binary files with age and OpenBao / Vault
 Transit keys. TOML files are also supported (sops-mini extension, not readable by sops). Like sops, files
@@ -21,13 +21,13 @@ Commands:
   updatekeys  Set the recipients of a file from .sops.yaml, or add and remove some
 
 Options of every command:
-  -h, --help               Show this help; with a command, the help of the command
+  -h, --help               Show this help; with a command, the help of that command only
   -q, --quiet              Do not show warnings (errors are still shown)
   -V, --version            Show the version
 
 Keys: age identities from SOPS_AGE_KEY, SOPS_AGE_KEY_FILE and the user configuration
 (sops/age/keys.txt); OpenBao / Vault token from BAO_TOKEN, VAULT_TOKEN or ~/.vault-token.
-Run `sops-mini <COMMAND> --help` for the options of a command.
+`sops-mini <COMMAND> --help` shows the help of one command; the help of every command follows.
 ";
 
 const ENCRYPT: &str = "\
@@ -160,6 +160,27 @@ Options:
 Example:
   sops-mini recipients secrets.yaml
 ";
+
+/// Commands in the order of the full help.
+const COMMANDS: [CommandName; 5] = [
+    CommandName::Decrypt,
+    CommandName::Edit,
+    CommandName::Encrypt,
+    CommandName::Recipients,
+    CommandName::UpdateKeys,
+];
+
+/// The full help: the general help, then the help of every command.
+pub(crate) fn full() -> String {
+    let mut text = GENERAL.to_owned();
+    for command in COMMANDS {
+        text.push_str(
+            "\n----------------------------------------------------------------------\n\n",
+        );
+        text.push_str(of(command));
+    }
+    text
+}
 
 /// The help of a command.
 pub(crate) fn of(command: CommandName) -> &'static str {

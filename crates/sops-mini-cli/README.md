@@ -27,12 +27,12 @@ sops-mini unset --key db.password secrets.yaml                                  
 ```
 
 ## Documentation
-- [Command-line tool: commands, options, keys, `.sops.yaml`](https://github.com/rgroux/sops-mini/blob/master/docs/cli.md)
-- [File format](https://github.com/rgroux/sops-mini/blob/master/docs/format.md)
-- [Security](https://github.com/rgroux/sops-mini/blob/master/docs/security.md) and [reporting a vulnerability](https://github.com/rgroux/sops-mini/blob/master/SECURITY.md)
-- [Changelog](https://github.com/rgroux/sops-mini/blob/master/CHANGELOG.md)
+- [Command-line tool: commands, options, keys, `.sops.yaml`](https://github.com/rgroux/sops-mini/blob/main/docs/cli.md)
+- [File format](https://github.com/rgroux/sops-mini/blob/main/docs/format.md)
+- [Security](https://github.com/rgroux/sops-mini/blob/main/docs/security.md) and [reporting a vulnerability](https://github.com/rgroux/sops-mini/blob/main/SECURITY.md)
+- [Changelog](https://github.com/rgroux/sops-mini/blob/main/CHANGELOG.md)
 
 The library is in the `sops-mini` crate.
 
 ## License
-[MPL-2.0](https://github.com/rgroux/sops-mini/blob/master/LICENSE)
+[MPL-2.0](https://github.com/rgroux/sops-mini/blob/main/LICENSE)

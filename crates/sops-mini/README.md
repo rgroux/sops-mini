@@ -13,7 +13,7 @@ error. The command-line tool is in the `sops-mini-cli` crate.
 [dependencies]
 sops-mini = "0.2"
 ```
-See [Using the crate in a project](https://github.com/rgroux/sops-mini/blob/master/docs/integration.md).
+See [Using the crate in a project](https://github.com/rgroux/sops-mini/blob/main/docs/integration.md).
 
 ```rust,no_run
 use sops_mini::{Format, Identities, decrypt};
@@ -32,10 +32,10 @@ let clear = decrypt(&encrypted, Format::Yaml, &identities)?;
 | `vault` | no      | OpenBao / Vault Transit keys (HTTP client) |
 
 ## Documentation
-- [Using the crate in a project](https://github.com/rgroux/sops-mini/blob/master/docs/integration.md)
-- [File format](https://github.com/rgroux/sops-mini/blob/master/docs/format.md)
-- [Security](https://github.com/rgroux/sops-mini/blob/master/docs/security.md) and [reporting a vulnerability](https://github.com/rgroux/sops-mini/blob/master/SECURITY.md)
-- [Changelog](https://github.com/rgroux/sops-mini/blob/master/CHANGELOG.md)
+- [Using the crate in a project](https://github.com/rgroux/sops-mini/blob/main/docs/integration.md)
+- [File format](https://github.com/rgroux/sops-mini/blob/main/docs/format.md)
+- [Security](https://github.com/rgroux/sops-mini/blob/main/docs/security.md) and [reporting a vulnerability](https://github.com/rgroux/sops-mini/blob/main/SECURITY.md)
+- [Changelog](https://github.com/rgroux/sops-mini/blob/main/CHANGELOG.md)
 
 ## License
-[MPL-2.0](https://github.com/rgroux/sops-mini/blob/master/LICENSE)
+[MPL-2.0](https://github.com/rgroux/sops-mini/blob/main/LICENSE)

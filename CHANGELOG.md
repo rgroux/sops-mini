@@ -6,6 +6,13 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Documentation links of the crate READMEs and of the command-line crate (`documentation`) pointed
+  to a `master` branch: the branch is `main`.
+- Changelog: links only to the tags that exist (`v0.2.2`, `v0.2.5`); the other versions were not
+  tagged.
+
 ## [0.2.5] - 2026-12-19
 
 ### Changed
@@ -23,7 +30,7 @@ All notable changes are documented here. The format follows
   are the same again.
 - Command line: `set` on a YAML document holding only `---` failed (`not a map`).
 
-## [0.2.4] - 2026-12-19
+## 0.2.4 - 2026-12-19
 
 ### Added
 - Command line: `set` and `unset` change one value of an encrypted file in place: `--key` (`a.b[0].c`,
@@ -38,7 +45,7 @@ All notable changes are documented here. The format follows
 - Command line: an option that a command does not take is an error that points to the help of the
   command (for example `--config` with `decrypt` or `recipients`, `--allow-mixed-pq` with `decrypt`).
 
-## [0.2.3] - 2026-12-19
+## 0.2.3 - 2026-12-19
 
 ### Added
 - Command line: `updatekeys` takes several files, directories (searched recursively for sops files,
@@ -65,7 +72,7 @@ All notable changes are documented here. The format follows
   it removes a recipient, so that a removed recipient who kept an old copy of the file cannot read
   later versions. Adding recipients still keeps the data key.
 
-## [0.2.1] - 2026-12-19
+## 0.2.1 - 2026-12-19
 
 ### Added
 - Command line: without `--age`, `--vault-transit` and `.sops.yaml`, `encrypt` and `edit` (new file)
@@ -80,7 +87,7 @@ All notable changes are documented here. The format follows
   release workflow succeeded. Manual development builds are published as GitHub pre-releases
   (package version `X.Y.Z~dev.YYYYMMDD.SHA`, `cargo xtask dist --pre LABEL`), deleted after 7 days.
 
-## [0.2.0] - 2026-12-19
+## 0.2.0 - 2026-12-19
 
 First public release.
 
@@ -104,9 +111,5 @@ after a complete refactor of the code: its API is not compatible with 0.1.x.
   bash, zsh and fish completions, built by `cargo xtask dist` and attached to each GitHub release.
 
 [Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.5...HEAD
-[0.2.5]: https://github.com/rgroux/sops-mini/compare/v0.2.4...v0.2.5
-[0.2.4]: https://github.com/rgroux/sops-mini/compare/v0.2.3...v0.2.4
-[0.2.3]: https://github.com/rgroux/sops-mini/compare/v0.2.2...v0.2.3
-[0.2.2]: https://github.com/rgroux/sops-mini/compare/v0.2.1...v0.2.2
-[0.2.1]: https://github.com/rgroux/sops-mini/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/rgroux/sops-mini/releases/tag/v0.2.0
+[0.2.5]: https://github.com/rgroux/sops-mini/tree/v0.2.5
+[0.2.2]: https://github.com/rgroux/sops-mini/tree/v0.2.2

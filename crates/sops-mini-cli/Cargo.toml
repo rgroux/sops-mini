@@ -8,7 +8,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 readme = "README.md"
-documentation = "https://github.com/rgroux/sops-mini/blob/master/docs/cli.md"
+documentation = "https://github.com/rgroux/sops-mini/blob/main/docs/cli.md"
 keywords = ["sops", "age", "secrets", "encryption", "cli"]
 categories = ["command-line-utilities", "cryptography"]
 # Only sources, readme and license go into the published package (no end-to-end tests).

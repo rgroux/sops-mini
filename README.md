@@ -35,6 +35,7 @@ comment rules. They are detected and refused with an explicit error.
 - [Using the crate in a project](docs/integration.md)
 - [Security](docs/security.md) and [reporting a vulnerability](SECURITY.md)
 - [Development](docs/development.md)
+- [Contributing](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Design plan](docs/plan.md)
 
 ## License

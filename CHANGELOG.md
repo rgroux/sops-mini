@@ -6,11 +6,18 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-28
+
 ### Added
 
 - Command line: `keygen` creates an age key (post-quantum, or classic with `--classic`), adds it at the
   end of `sops/age/keys.txt` or of the file given, and shows its public key. The keys already in the
-  file are kept, and its permissions are set to `0600` if needed.
+  file are kept, and its permissions are set to `0600` if needed. The `age` command-line tool no
+  longer has to be installed on the system to create a key.
+
+### Changed
+
+- Dependencies updated: `ureq` 3.6.1, and the versions of `Cargo.lock` refreshed.
 
 ### Fixed
 
@@ -116,6 +123,7 @@ after a complete refactor of the code: its API is not compatible with 0.1.x.
 - `.deb` and `.rpm` packages for Debian 13+ and RHEL 9+ (x86_64 and aarch64), with a man page and
   bash, zsh and fish completions, built by `cargo xtask dist` and attached to each GitHub release.
 
-[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/rgroux/sops-mini/compare/v0.2.6...HEAD
+[0.2.6]: https://github.com/rgroux/sops-mini/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/rgroux/sops-mini/tree/v0.2.5
 [0.2.2]: https://github.com/rgroux/sops-mini/tree/v0.2.2

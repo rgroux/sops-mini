@@ -36,7 +36,7 @@ subtle = { version = "2.6.1", default-features = false }
 toml_edit = "0.25.22"
 # Optional, feature "vault": HTTP client for the Vault Transit API (rustls with aws-lc-rs, operating
 # system trust store).
-ureq = { version = "3.6.0", default-features = false, features = ["rustls", "platform-verifier"] }
+ureq = { version = "3.6.1", default-features = false, features = ["rustls", "platform-verifier"] }
 # YAML: maintained fork of serde_yaml by the YAML organization.
 yaml_serde = "0.10.7"
 zeroize = { version = "1.9.2", features = ["derive"] }

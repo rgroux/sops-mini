@@ -14,7 +14,7 @@ const TEXT_FORMATS: [Format; 3] = [Format::Yaml, Format::Json, Format::Toml];
 
 /// The encrypted files the fuzzer starts from (`cargo xtask fuzz` gives it the same directories).
 const GENUINE: [&str; 2] = [
-    "../crates/sops-mini/tests/sops_reference/encrypted",
+    "../../crates/sops-mini/tests/sops_reference/encrypted",
     "seeds/decrypt",
 ];
 

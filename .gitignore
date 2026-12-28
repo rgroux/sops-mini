@@ -5,8 +5,8 @@
 /.tools/
 
 # Inputs found by the fuzzer (cargo xtask fuzz)
-/fuzz/corpus/
-/fuzz/artifacts/
+/tests/fuzz/corpus/
+/tests/fuzz/artifacts/
 
 # Coverage / profiling
 *.profraw

@@ -23,7 +23,7 @@ fn replay(directories: &[&str], check: fn(&[u8])) -> usize {
 #[test]
 fn decrypt() {
     let directories = [
-        "../crates/sops-mini/tests/sops_reference/encrypted",
+        "../../crates/sops-mini/tests/sops_reference/encrypted",
         "seeds/decrypt",
         "regressions/decrypt",
     ];
@@ -33,7 +33,7 @@ fn decrypt() {
 #[test]
 fn round_trip() {
     let directories = [
-        "../crates/sops-mini/tests/sops_reference/clear",
+        "../../crates/sops-mini/tests/sops_reference/clear",
         "seeds/round_trip",
         "regressions/round_trip",
     ];

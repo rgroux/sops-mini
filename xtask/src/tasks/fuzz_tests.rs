@@ -18,7 +18,7 @@ fn every_target_by_default_else_the_ones_named() {
 #[test]
 fn targets_and_seeds_exist() {
     for target in TARGETS {
-        let source = format!("fuzz/fuzz_targets/{}.rs", target.name);
+        let source = format!("tests/fuzz/fuzz_targets/{}.rs", target.name);
         assert!(root().join(&source).is_file(), "{source}");
         for directory in seeds(&root(), target) {
             assert!(directory.is_dir(), "{}", directory.display());

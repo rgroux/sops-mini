@@ -12,7 +12,7 @@ mod tree;
 
 // The modules of the command line that rewrite documents, compiled here as they are: a binary crate
 // cannot be a dependency.
-#[path = "../../crates/sops-mini-cli/src/edit_value/mod.rs"]
+#[path = "../../../crates/sops-mini-cli/src/edit_value/mod.rs"]
 mod edit_value;
-#[path = "../../crates/sops-mini-cli/src/key_path.rs"]
+#[path = "../../../crates/sops-mini-cli/src/key_path.rs"]
 mod key_path;

@@ -1,9 +1,9 @@
-//! `cargo xtask fuzz`: the fuzz targets of `fuzz/` with cargo-fuzz (libFuzzer, inputs guided by the
+//! `cargo xtask fuzz`: the fuzz targets of `tests/fuzz/` with cargo-fuzz (libFuzzer, inputs guided by the
 //! coverage), one after the other, for a limited time each. The stable toolchain is enough: only the
 //! address sanitizer (`--asan`) needs a nightly one.
 //!
-//! The inputs found are kept in `fuzz/corpus/`, the next run starts from them; an input that fails is
-//! written to `fuzz/artifacts/` (both git-ignored).
+//! The inputs found are kept in `tests/fuzz/corpus/`, the next run starts from them; an input that fails is
+//! written to `tests/fuzz/artifacts/` (both git-ignored).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,10 +20,10 @@ pub(crate) const TASK: Task = Task {
     run,
 };
 
-/// A fuzz target (`fuzz/fuzz_targets/<name>.rs`).
+/// A fuzz target (`tests/fuzz/fuzz_targets/<name>.rs`).
 struct Target {
     name: &'static str,
-    /// Files to start from, besides `fuzz/seeds/<name>` and `fuzz/regressions/<name>`.
+    /// Files to start from, besides `tests/fuzz/seeds/<name>` and `tests/fuzz/regressions/<name>`.
     references: Option<&'static str>,
 }
 
@@ -74,7 +74,7 @@ fn run(args: &Args) -> Result<()> {
     let mut failed = Vec::new();
     for target in targets {
         println!("\n== {} ({time} s)", target.name);
-        let corpus = root().join("fuzz/corpus").join(target.name);
+        let corpus = root().join("tests/fuzz/corpus").join(target.name);
         fs::create_dir_all(&corpus)?;
         let result = exec(
             cargo_fuzz(&tool, asan)?
@@ -86,7 +86,7 @@ fn run(args: &Args) -> Result<()> {
                 .arg(format!("-max_total_time={time}"))
                 .arg(format!(
                     "-dict={}",
-                    root().join("fuzz/dictionary.txt").display()
+                    root().join("tests/fuzz/dictionary.txt").display()
                 ))
                 .args(LIMITS)
                 .args(["-print_final_stats=1", "-verbosity=0"]),
@@ -100,8 +100,8 @@ fn run(args: &Args) -> Result<()> {
         return Ok(());
     }
     Err(format!(
-        "failed: {}. The inputs are in fuzz/artifacts/: replay one with `cargo xtask fuzz TARGET \
-         --replay=FILE`, and once fixed, add it to fuzz/regressions/TARGET/, which `cargo test` \
+        "failed: {}. The inputs are in tests/fuzz/artifacts/: replay one with `cargo xtask fuzz TARGET \
+         --replay=FILE`, and once fixed, add it to tests/fuzz/regressions/TARGET/, which `cargo test` \
          replays",
         failed.join(", ")
     )
@@ -129,7 +129,7 @@ fn select<'a>(names: impl Iterator<Item = &'a str>) -> Result<Vec<&'static Targe
 
 /// Directories of the files a target starts from.
 fn seeds(root: &Path, target: &Target) -> Vec<PathBuf> {
-    ["fuzz/seeds", "fuzz/regressions"]
+    ["tests/fuzz/seeds", "tests/fuzz/regressions"]
         .iter()
         .map(|directory| root.join(directory).join(target.name))
         .chain(target.references.map(|directory| root.join(directory)))
@@ -152,6 +152,8 @@ fn cargo_fuzz(tool: &Found, asan: bool) -> Result<Command> {
         .env("PATH", tool.path_env()?)
         .args(["fuzz", "run", "--sanitizer"])
         .arg(if asan { "address" } else { "none" })
+        .arg("--fuzz-dir")
+        .arg(root().join("tests/fuzz"))
         .arg("--target-dir")
         .arg(root().join("target/fuzz"));
     Ok(command)

@@ -3,10 +3,10 @@
 use sops_mini::{Identities, Recipients};
 
 const KEY_FILES: [&str; 4] = [
-    include_str!("../../crates/sops-mini/tests/keys/age-classic-1.txt"),
-    include_str!("../../crates/sops-mini/tests/keys/age-classic-2.txt"),
-    include_str!("../../crates/sops-mini/tests/keys/age-pq-1.txt"),
-    include_str!("../../crates/sops-mini/tests/keys/age-pq-2.txt"),
+    include_str!("../../../crates/sops-mini/tests/keys/age-classic-1.txt"),
+    include_str!("../../../crates/sops-mini/tests/keys/age-classic-2.txt"),
+    include_str!("../../../crates/sops-mini/tests/keys/age-pq-1.txt"),
+    include_str!("../../../crates/sops-mini/tests/keys/age-pq-2.txt"),
 ];
 
 /// Every test identity.

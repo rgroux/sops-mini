@@ -12,7 +12,7 @@ the same on a workstation and in CI. Standard library only; it starts `cargo`, `
 | `verify` | fmt check, clippy `-D warnings`, tests and docs (`-D warnings`) for the workspace with every feature, then clippy and tests of the library alone without optional features | |
 | `e2e` | The end-to-end tests alone: the `tests/e2e.rs` target of every crate; the interoperability tests among them run too when a `sops` binary is found (the OpenBao one only with `BAO_ADDR` / `BAO_TOKEN`, or `VAULT_*`) | test name filter, `--nocapture`, `--sops=PATH` (default `$SOPS_BIN`, then `PATH`), `--no-interop` |
 | `interop` | Interoperability tests (`#[ignore]`) with the `sops` binary and an OpenBao / Vault server with a Transit key `transit/keys/sops`: the one of `BAO_ADDR` / `BAO_TOKEN` (or `VAULT_*`) when set, else a temporary `bao server -dev` (free local port, throwaway token, stopped at the end even on failure or Ctrl-C, log in `target/openbao-dev.log`) when a `bao` binary is found, else the OpenBao / Vault test is skipped with a warning | `--sops PATH`, `--bao PATH` (defaults `$SOPS_BIN` / `$BAO_BIN`, then `PATH`) |
-| `fuzz` | The fuzz targets of `fuzz/` with cargo-fuzz, one after the other (see [Fuzzing](../docs/development.md#fuzzing)); fails if an input breaks a check, and says how to replay it | `decrypt`, `round_trip`, `edit` (default: all), `--time=SECONDS` (per target, default 60), `--replay=FILE` (one input, one target), `--asan` (address sanitizer, needs a nightly toolchain), `--local-tools` |
+| `fuzz` | The fuzz targets of `tests/fuzz/` with cargo-fuzz, one after the other (see [Fuzzing](../docs/development.md#fuzzing)); fails if an input breaks a check, and says how to replay it | `decrypt`, `round_trip`, `edit` (default: all), `--time=SECONDS` (per target, default 60), `--replay=FILE` (one input, one target), `--asan` (address sanitizer, needs a nightly toolchain), `--local-tools` |
 | `deny` | cargo-deny with `xtask/deny.toml`: licenses, RustSec advisories (what `cargo audit` reports), bans, sources. Ignored advisories are listed as warnings; an ignore, skip, license or source entry that no longer matches anything is an error | `licenses`, `advisories`, `bans`, `sources`, `--local-tools` |
 | `outdated` | The dependencies of the manifests (`Cargo.toml`) that have a newer version, semver-incompatible ones included (`cargo upgrade --dry-run --incompatible allow`): listed, and an error. The updates of `Cargo.lock` alone (`cargo update --dry-run`) are listed for information. Nothing is written | `--local-tools` |
 | `publish-check` | `cargo package` of the published crates for crates.io, built from their packages as `cargo publish` would | `--allow-dirty` |
@@ -45,7 +45,7 @@ Written as constants next to the code that uses them:
 |---|---|---|
 | library also checked and tested without optional features | `sops-mini` | `tasks/verify.rs` |
 | cargo-deny configuration | `xtask/deny.toml` | `tasks/deny.rs` |
-| files left out of the coverage | `fuzz`, `xtask` and `tests` directories, `*tests.rs`, `test_support.rs` | `tasks/coverage.rs` |
+| files left out of the coverage | `xtask` and `tests` directories, `*tests.rs`, `test_support.rs` | `tasks/coverage.rs` |
 | tool versions, install directory | see [Tools](#tools), `.tools` | `toolchain/cargo_tools.rs` |
 
 ## Layout

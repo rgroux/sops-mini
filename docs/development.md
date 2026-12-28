@@ -28,7 +28,7 @@ Tests:
   (`crates/sops-mini-cli/tests/e2e/`), one test per file;
 - property tests: encryption round trips and robustness (`decrypt_never_panics`); run longer with
   `PROPTEST_CASES=300000 cargo test --release -p sops-mini --all-features --test e2e never_panics`;
-- fuzz targets (`fuzz/`, see [Fuzzing](#fuzzing)): their seeds and the inputs that once failed are
+- fuzz targets (`tests/fuzz/`, see [Fuzzing](#fuzzing)): their seeds and the inputs that once failed are
   replayed by `cargo test`;
 - the library alone, without optional features, is checked by `cargo xtask verify` (in the workspace, the
   command-line crate enables every feature).
@@ -52,7 +52,7 @@ real one: `python3 crates/sops-mini/tests/sops_reference/vault_mock.py 8300 <tok
 `BAO_ADDR=http://127.0.0.1:8300`.
 
 ## Fuzzing
-`cargo xtask fuzz` runs the targets of `fuzz/` with cargo-fuzz: libFuzzer changes the inputs, guided by
+`cargo xtask fuzz` runs the targets of `tests/fuzz/` with cargo-fuzz: libFuzzer changes the inputs, guided by
 the code they reach. It needs a C++ compiler, and the stable toolchain is enough. What each target
 checks, besides the absence of panics and hangs:
 
@@ -70,12 +70,12 @@ cargo xtask fuzz decrypt --time=3600               # one target, one hour
 cargo xtask fuzz round_trip --replay=FILE          # one input again
 cargo xtask fuzz --asan                            # with the address sanitizer (nightly toolchain)
 ```
-The inputs found are kept in `fuzz/corpus/` and the next run starts from them; an input that fails is
-written to `fuzz/artifacts/` (both git-ignored). Once the bug is fixed, copy that input into
-`fuzz/regressions/<target>/`, reduced and with a name that says what it is: `cargo test`, and so
+The inputs found are kept in `tests/fuzz/corpus/` and the next run starts from them; an input that fails is
+written to `tests/fuzz/artifacts/` (both git-ignored). Once the bug is fixed, copy that input into
+`tests/fuzz/regressions/<target>/`, reduced and with a name that says what it is: `cargo test`, and so
 `cargo xtask verify`, replays that directory.
 
-`fuzz/` is a crate of the workspace, never published, without the `vault` feature: a modified file must
+`tests/fuzz/` is a crate of the workspace, never published, without the `vault` feature: a modified file must
 not start a request. libFuzzer is only compiled by cargo-fuzz (`cfg(fuzzing)`).
 
 ## Source organization

@@ -28,9 +28,10 @@ const OUTPUT: &str = "target/coverage";
 /// The least covered files shown, by default.
 const LOWEST: usize = 15;
 
-/// Files left out of the report: the xtask crate, `tests/` directories, `*_tests.rs` files and the
+/// Files left out of the report: the xtask and fuzz crates, `tests/` directories, `*_tests.rs` files and the
 /// test helpers compiled only for unit tests (`test_support.rs`).
-const IGNORED: &str = r"(^|/)(xtask|tests)/|(^|/)[A-Za-z0-9_]*tests\.rs$|(^|/)test_support\.rs$";
+const IGNORED: &str =
+    r"(^|/)(fuzz|xtask|tests)/|(^|/)[A-Za-z0-9_]*tests\.rs$|(^|/)test_support\.rs$";
 
 fn run(args: &Args) -> Result<()> {
     let lowest = match args.value("--lowest") {

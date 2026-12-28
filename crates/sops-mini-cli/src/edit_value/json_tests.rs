@@ -59,3 +59,13 @@ fn json_paths_through_lists() {
             .contains("not a map"),
     );
 }
+
+/// The parser refuses such a depth: the document written could not be read any more.
+#[test]
+fn json_path_too_deep_is_refused() {
+    let path = KeyPath::parse(&["a"; 200].join(".")).unwrap();
+    assert_eq!(
+        apply("{}", &path, &Change::Set(json!(1))).unwrap_err(),
+        "this change cannot be written in JSON"
+    );
+}

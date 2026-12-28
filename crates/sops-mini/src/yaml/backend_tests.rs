@@ -160,3 +160,49 @@ fn a_document_without_final_new_line_gets_one() {
     assert!(file.contains("\nsops:\n"), "{file}");
     assert_eq!(decrypt_yaml(&file).unwrap(), "a: 1\n");
 }
+
+/// Written by some Windows editors.
+#[test]
+fn a_byte_order_mark_is_dropped() {
+    let file = encrypt_yaml("\u{feff}a: 1\nb:\n  c: x\n").unwrap();
+    assert!(file.starts_with("a: ENC["), "{file}");
+    assert_eq!(decrypt_yaml(&file).unwrap(), "a: 1\nb:\n  c: x\n");
+}
+
+/// It would be taken for an encrypted comment, and the file could not be opened.
+#[test]
+fn a_clear_comment_that_looks_encrypted_is_refused() {
+    let error = encrypt_yaml("a: 1\n#ENC[old]\n").unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "unsupported by sops-mini: comment starting with `ENC[` (line 2)"
+    );
+    assert!(encrypt_yaml("a: 1 # ENC[old]\n").is_ok());
+}
+
+/// The end of line added before the `sops` section must not become a part of the last value.
+#[test]
+fn a_clear_block_without_final_new_line_keeps_its_value() {
+    for (clear, decrypted) in [
+        (
+            "a_unencrypted: | # note\n  one\n  two",
+            "a_unencrypted: \"one\\ntwo\" # note\n",
+        ),
+        ("a_unencrypted: |\n  one", "a_unencrypted: one\n"),
+        ("a: |+\n  ", "a: ''\n"),
+    ] {
+        let file = encrypt_yaml(clear).unwrap();
+        assert_eq!(decrypt_yaml(&file).unwrap(), decrypted, "{clear:?}");
+    }
+}
+
+/// Decrypted, the value is written with escape sequences: a raw U+2028 would end its line.
+#[test]
+fn unicode_line_breaks_in_a_value_are_kept() {
+    let clear = "a: \"x\\u2028y\\nz\\u0085\"\n";
+    let raw = "a: \"x\u{2028}y\\nz\\u0085\"\n";
+    for source in [clear, raw] {
+        let decrypted = decrypt_yaml(&encrypt_yaml(source).unwrap()).unwrap();
+        assert_eq!(decrypted, clear);
+    }
+}

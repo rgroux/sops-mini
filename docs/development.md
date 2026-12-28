@@ -13,6 +13,7 @@ tasks:
 ```sh
 cargo xtask verify          # fmt, clippy, tests, docs: workspace, then the library alone
 cargo xtask e2e             # end-to-end tests only (with the sops interop tests when sops is found)
+cargo xtask fuzz            # fuzzing with cargo-fuzz, 60 s per target (stable toolchain)
 cargo xtask deny            # licenses, RustSec advisories, bans, sources (xtask/deny.toml)
 cargo xtask outdated        # dependencies of the manifests with a newer version (writes nothing)
 cargo xtask publish-check   # packages built as cargo publish would
@@ -27,6 +28,8 @@ Tests:
   (`crates/sops-mini-cli/tests/e2e/`), one test per file;
 - property tests: encryption round trips and robustness (`decrypt_never_panics`); run longer with
   `PROPTEST_CASES=300000 cargo test --release -p sops-mini --all-features --test e2e never_panics`;
+- fuzz targets (`fuzz/`, see [Fuzzing](#fuzzing)): their seeds and the inputs that once failed are
+  replayed by `cargo test`;
 - the library alone, without optional features, is checked by `cargo xtask verify` (in the workspace, the
   command-line crate enables every feature).
 
@@ -47,6 +50,33 @@ the server, also after a failure or Ctrl-C. To use a server of your own instead,
 Vault test is skipped with a warning. The fake Transit server of the reference files can stand in for a
 real one: `python3 crates/sops-mini/tests/sops_reference/vault_mock.py 8300 <token>`, with
 `BAO_ADDR=http://127.0.0.1:8300`.
+
+## Fuzzing
+`cargo xtask fuzz` runs the targets of `fuzz/` with cargo-fuzz: libFuzzer changes the inputs, guided by
+the code they reach. It needs a C++ compiler, and the stable toolchain is enough. What each target
+checks, besides the absence of panics and hangs:
+
+| Target | Input | Checks |
+|---|---|---|
+| `decrypt` | an encrypted file, modified | no modified file is accepted: one that opens holds the values of a genuine file |
+| `round_trip` | a clear document | no value is left in clear, the structure is kept, decryption gives the same values, also after a rotation of the data key |
+| `edit` | a key path, a value, a clear document | `set` and `unset` change that value and nothing else |
+
+The clear documents are compared with the parsers of YAML, JSON and TOML, not with sops-mini itself.
+
+```sh
+cargo xtask fuzz                                   # every target, 60 s each
+cargo xtask fuzz decrypt --time=3600               # one target, one hour
+cargo xtask fuzz round_trip --replay=FILE          # one input again
+cargo xtask fuzz --asan                            # with the address sanitizer (nightly toolchain)
+```
+The inputs found are kept in `fuzz/corpus/` and the next run starts from them; an input that fails is
+written to `fuzz/artifacts/` (both git-ignored). Once the bug is fixed, copy that input into
+`fuzz/regressions/<target>/`, reduced and with a name that says what it is: `cargo test`, and so
+`cargo xtask verify`, replays that directory.
+
+`fuzz/` is a crate of the workspace, never published, without the `vault` feature: a modified file must
+not start a request. libFuzzer is only compiled by cargo-fuzz (`cfg(fuzzing)`).
 
 ## Source organization
 - `crates/sops-mini/src/`: one folder per function (`format`, `yaml`, `json`, `binary`, `toml`, `crypto`,

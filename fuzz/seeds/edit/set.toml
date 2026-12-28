@@ -1,0 +1,8 @@
+servers[1].host
+"new"
+title = "x" # note
+[[servers]]
+host = "a"
+[[servers]]
+host = "b"
+tags = { x = 1, y.z = 2 }

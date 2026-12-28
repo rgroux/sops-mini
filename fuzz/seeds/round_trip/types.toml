@@ -1,0 +1,22 @@
+# A comment
+title = "example" # trailing
+count = 42
+ratio = 1.5
+enabled = true
+born = 1979-05-27T07:32:00Z
+day = 1979-05-27
+plain_unencrypted = "clear"
+
+[owner]
+name = 'literal \n'
+text = """
+two
+lines"""
+
+[[servers]]
+host = "a"
+ports = [1, 2, 3]
+
+[[servers]]
+host = "b"
+tags = { x = "y", z.w = 1 }

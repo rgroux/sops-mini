@@ -12,19 +12,22 @@ use std::ops::Range;
 
 use yaml_serde::Value;
 
+use super::check;
 use super::document::{CommentNode, Document, ScalarNode, ScalarStyle};
-use super::scalar::{self, syntax, unsupported};
+use super::scalar::{self, BLANKS, syntax, unsupported};
 use crate::Error;
 use crate::format::value_type::ClearValue;
 
 /// Scans a YAML document.
 pub(crate) fn scan(source: &str) -> Result<Document, Error> {
     let document = Scanner::new(source).run()?;
-    // The subset scanner accepts nothing that the YAML parser rejects.
-    yaml_serde::from_str::<Value>(source).map_err(|error| {
+    refuse_other_line_breaks(source, &document)?;
+    // The subset scanner accepts nothing that the YAML parser rejects, or reads differently.
+    let parsed = yaml_serde::from_str::<Value>(without_bom(source)).map_err(|error| {
         let line = error.location().map_or(1, |location| location.line());
         syntax(line, "syntax error")
     })?;
+    check::same_values(&document, &parsed)?;
     Ok(document)
 }
 
@@ -64,6 +67,7 @@ struct Pending {
 struct Scanner<'a> {
     lines: Vec<Line<'a>>,
     source_len: usize,
+    source_ends_with_newline: bool,
     index: usize,
     stack: Vec<Context>,
     root_indent: Option<usize>,
@@ -82,6 +86,7 @@ impl<'a> Scanner<'a> {
         Self {
             lines: split_lines(source),
             source_len: source.len(),
+            source_ends_with_newline: source.ends_with('\n'),
             index: 0,
             stack: Vec::new(),
             root_indent: None,
@@ -124,7 +129,7 @@ impl<'a> Scanner<'a> {
         }
         if indent == 0 {
             if let Some(after) = trimmed.strip_prefix("---") {
-                let after = after.trim_start_matches([' ', '\t']);
+                let after = after.trim_start_matches(BLANKS);
                 if self.started {
                     return Err(unsupported("several documents in one file", line.number));
                 }
@@ -197,6 +202,10 @@ impl<'a> Scanner<'a> {
                 }
                 if key_at(line, indent)?.is_none() {
                     return Err(unsupported("document root that is not a map", line.number));
+                }
+                // The `sops` section is written at the first column, next to the other keys.
+                if indent > 0 {
+                    return Err(unsupported("indented document root", line.number));
                 }
                 self.root_indent = Some(indent);
                 self.push(indent, Kind::Map, Vec::new());
@@ -318,7 +327,7 @@ impl<'a> Scanner<'a> {
                 let close = if open == b'{' { '}' } else { ']' };
                 let inner = &rest[1..];
                 match inner.find(close) {
-                    Some(position) if inner[..position].trim().is_empty() => {
+                    Some(position) if inner[..position].trim_matches(BLANKS).is_empty() => {
                         if let Some(comment) =
                             scalar::rest_of_line(text, column + position + 2, number)?
                         {
@@ -420,6 +429,10 @@ impl<'a> Scanner<'a> {
             let removable = text.len() - text.trim_start_matches(' ').len();
             content.push_str(&text[removable.min(owner_indent)..]);
             content.push('\n');
+        }
+        // Without an end of line at the end of the document, the value has none either.
+        if next == self.lines.len() && !self.source_ends_with_newline {
+            content.pop();
         }
         let value = scalar::decode_block(&line.text[column..header_end], &content, line.number)?;
 
@@ -539,7 +552,7 @@ fn key_at(line: Line<'_>, column: usize) -> Result<Option<(String, usize)>, Erro
                 bytes[index] == b':' && matches!(bytes.get(index + 1), None | Some(b' ' | b'\t'))
             });
             return Ok(colon.and_then(|colon| {
-                let key = text[column..colon].trim_end();
+                let key = text[column..colon].trim_end_matches(BLANKS);
                 (!key.is_empty()).then(|| (key.to_owned(), colon + 1))
             }));
         }
@@ -562,10 +575,10 @@ fn key_at(line: Line<'_>, column: usize) -> Result<Option<(String, usize)>, Erro
 fn is_empty_map(rest: &str) -> bool {
     let value = &rest[..scalar::comment_start(rest, 0).unwrap_or(rest.len())];
     value
-        .trim_end_matches([' ', '\t'])
+        .trim_end_matches(BLANKS)
         .strip_prefix('{')
         .and_then(|inner| inner.strip_suffix('}'))
-        .is_some_and(|inner| inner.trim_matches([' ', '\t']).is_empty())
+        .is_some_and(|inner| inner.trim_matches(BLANKS).is_empty())
 }
 
 fn is_dash(rest: &str) -> bool {
@@ -574,7 +587,7 @@ fn is_dash(rest: &str) -> bool {
 
 /// First column at or after `from` that is not a space or a tab.
 fn skip_blanks(text: &str, from: usize) -> usize {
-    from + text[from..].len() - text[from..].trim_start_matches([' ', '\t']).len()
+    from + text[from..].len() - text[from..].trim_start_matches(BLANKS).len()
 }
 
 /// Adds every prefix of `path` (root included) to `paths`, without duplicates.
@@ -587,6 +600,43 @@ fn add_prefixes(paths: &mut Vec<Vec<String>>, path: &[String]) {
     }
 }
 
+/// Characters that end a line in YAML 1.1, besides LF and CR.
+pub(super) const UNICODE_BREAKS: [char; 3] = ['\u{85}', '\u{2028}', '\u{2029}'];
+
+/// Refuses the line breaks that the YAML parser knows and the scanner does not: a carriage return alone,
+/// U+0085, U+2028 and U+2029, except in a quoted string, which is read by the parser. A byte order mark
+/// at the start of another line than the first shifts it in the same way.
+fn refuse_other_line_breaks(source: &str, document: &Document) -> Result<(), Error> {
+    for (position, character) in source.char_indices() {
+        let after = &source[position + character.len_utf8()..];
+        let refused = match character {
+            '\r' => !after.starts_with('\n'),
+            other if UNICODE_BREAKS.contains(&other) => true,
+            '\u{feff}' => source[..position].ends_with('\n'),
+            _ => false,
+        };
+        let quoted = || {
+            document.scalars.iter().any(|scalar| {
+                matches!(
+                    scalar.style,
+                    ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted
+                ) && scalar.span.contains(&position)
+            })
+        };
+        if refused && !quoted() {
+            let line = source[..position].matches('\n').count() + 1;
+            return Err(unsupported("line break other than LF and CRLF", line));
+        }
+    }
+    Ok(())
+}
+
+/// The source without its byte order mark. The YAML parser counts it as a column, which would make the
+/// first key more indented than the others.
+pub(super) fn without_bom(source: &str) -> &str {
+    source.strip_prefix('\u{feff}').unwrap_or(source)
+}
+
 /// Splits the source into lines, keeping byte offsets; `\r\n` and a leading byte order mark are handled.
 fn split_lines(source: &str) -> Vec<Line<'_>> {
     let mut lines = Vec::new();
@@ -595,11 +645,9 @@ fn split_lines(source: &str) -> Vec<Line<'_>> {
         let mut text = raw.strip_suffix('\n').unwrap_or(raw);
         text = text.strip_suffix('\r').unwrap_or(text);
         let mut line_start = start;
-        if index == 0
-            && let Some(without_bom) = text.strip_prefix('\u{feff}')
-        {
-            text = without_bom;
-            line_start += '\u{feff}'.len_utf8();
+        if index == 0 {
+            line_start = text.len() - without_bom(text).len();
+            text = without_bom(text);
         }
         lines.push(Line {
             number: index + 1,

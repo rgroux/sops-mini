@@ -384,3 +384,67 @@ fn map_value_on_the_line_after_its_key() {
     let oracle: Value = yaml_serde::from_str(source).unwrap();
     assert_eq!(oracle["a"].as_str(), Some("plain value"));
 }
+
+/// As sops reads it: nothing is added to the value of a block that ends with the document.
+#[test]
+fn block_without_final_new_line() {
+    for (source, expected) in [
+        ("a: |\n  one\n  two", "one\ntwo"),
+        ("a: |+\n  one", "one"),
+        ("a: >\n  one\n  two", "one two"),
+        ("a: |\n  one\n   ", "one\n "),
+        ("a: |\n  one\n", "one\n"),
+    ] {
+        let document = scan(source).unwrap();
+        assert_eq!(
+            document.scalars[0].value,
+            Some(ClearValue::Str(expected.to_owned())),
+            "{source:?}"
+        );
+    }
+}
+
+/// They end a line for the YAML parser, not for the scanner.
+#[test]
+fn other_line_breaks_are_refused_outside_quotes() {
+    for source in [
+        "\r# note: \n",
+        "# note\ra: 1\nb: 2\n",
+        "# note\u{85}a: 1\nb: 2\n",
+        "a: |\n    x\n  \u{2028}b:\n",
+        "a: 1\n\u{feff}b: 2\n",
+    ] {
+        let error = scan(source).unwrap_err().to_string();
+        assert!(
+            error.contains("line break other than LF and CRLF"),
+            "{source:?}: {error}"
+        );
+    }
+    let document = scan("a: \"x\u{2028}y\"\r\nb: 1\r\n").unwrap();
+    assert_eq!(document.scalars.len(), 2);
+}
+
+/// Only spaces and tabs separate the tokens of YAML.
+#[test]
+fn other_unicode_spaces_belong_to_the_values_and_keys() {
+    let source = "a: x\u{a0}\nb\u{3000}: \u{2003}y\n";
+    let document = scan(source).unwrap();
+    assert_eq!(
+        document.scalars[0].value,
+        Some(ClearValue::Str("x\u{a0}".to_owned()))
+    );
+    assert_eq!(document.scalars[1].path, ["b\u{3000}"]);
+    assert_eq!(
+        document.scalars[1].value,
+        Some(ClearValue::Str("\u{2003}y".to_owned()))
+    );
+}
+
+/// The `sops` section, at the first column, could not follow it.
+#[test]
+fn indented_root_is_refused() {
+    assert_eq!(
+        scan("# note\n  a: 1\n  b: 2\n").unwrap_err().to_string(),
+        "unsupported by sops-mini: indented document root (line 2)"
+    );
+}

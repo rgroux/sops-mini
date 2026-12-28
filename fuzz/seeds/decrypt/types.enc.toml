@@ -1,0 +1,39 @@
+# A comment
+title = "ENC[AES256_GCM,data:jBkWzTwOQg==,iv:wO/qhviglva13tvN69JOR5oQPPAmzxyPAReF1a3HfCo=,tag:mYzOpOqtds3LUngGXFK0vQ==,type:str]" # trailing
+count = "ENC[AES256_GCM,data:LCE=,iv:EjXOK9RWlN1FrlbzRo5/cvR1h4sdreNDK9UPjFD3JFA=,tag:OHKHF8LMmSpLGw7ecYRcZw==,type:int]"
+ratio = "ENC[AES256_GCM,data:fE0l,iv:eImsvzQntM1eA/XGsk097y5eVKIOSlfSbpt/ReKxBwk=,tag:/2UQ5KCp+m70+uTYHU26Og==,type:float]"
+enabled = "ENC[AES256_GCM,data:BG5HUw==,iv:JiuLz35GkPD5tA5F6o4niOP4RegD/mpEFc7Ik5p4Bho=,tag:sY2tZF2H12zB2H1qYuLDIw==,type:bool]"
+born = "ENC[AES256_GCM,data:B09VtPWGhR37M0Bv5Ds2zqJHo4E=,iv:m3kB2a0g6AvtdfLipwk6ydt8IPRhSMoomwiQwgxPpfM=,tag:E4UZTTgu2GS2V3zFXOAGcw==,type:datetime]"
+day = "ENC[AES256_GCM,data:nTFEqdaHXtVf2Q==,iv:yBdnGGEIJ5cJkCwXwLdC9xB4vUDzvvLdqMKI9xHqqEY=,tag:s9GfrY11oQxf6oZItKZwAA==,type:datetime]"
+plain_unencrypted = "clear"
+
+[owner]
+name = "ENC[AES256_GCM,data:vHjtQHdmheoQvg==,iv:DiDWNS/WUNjbscaZLOQx2rqK1UTWicnsgdKH3/SIAAA=,tag:g9nukBFE6T5zxg1bHesLQw==,type:str]"
+text = "ENC[AES256_GCM,data:GcNzVa+757aO,iv:DaV1DXKHxUvRf7OFGYwgcvzCIBlVhZdzjmPdyDlga9I=,tag:QtUSysYe78cwIitQTwgQKw==,type:str]"
+
+[[servers]]
+host = "ENC[AES256_GCM,data:gw==,iv:flq7uMRgT1xEHjsSIomuaA9mb3HeCqntx8d/0Eppea8=,tag:XDIqfS1RNGGy7bFqW6dnYg==,type:str]"
+ports = ["ENC[AES256_GCM,data:Sw==,iv:ay4AnoHoUZtuOnYbH4BYizXNEjoJVwDOIxOpvikwon4=,tag:e6cIShHud+bhSIk9UyGrKw==,type:int]", "ENC[AES256_GCM,data:CA==,iv:hIuhu7aIqvWrXByitUhKE2PeBqCwNVHA3KA0dPNW1xE=,tag:lkiWBjIdynZUcDFxAKRUAg==,type:int]", "ENC[AES256_GCM,data:Wg==,iv:ENFW0cw6o3IjRe1Z+v5RUFsbnys2qzE7XDuUvphhxhA=,tag:xjTsuO9koG6T9ymQ4e4s+Q==,type:int]"]
+
+[[servers]]
+host = "ENC[AES256_GCM,data:BA==,iv:48hSv7bicXuUg9U0RkW/BsSRbGXJQncKZdIbWI0VwC4=,tag:BzpY8wGpH/5vIB1W1pkPoA==,type:str]"
+tags = { x = "ENC[AES256_GCM,data:eQ==,iv:qVaIUegPQSpa8Zzk4axc9puWqlaXKoYzpaLeQb2pp4I=,tag:g5G3XrSyPPAsnFrFuZvcEA==,type:str]", z.w = "ENC[AES256_GCM,data:2w==,iv:8nHDQSRpgUTwT/+KyIXxy66S17wEh83TAg/NAyX5Ixs=,tag:TY3E51NjIqK0X3yxdOsLDg==,type:int]" }
+
+[sops]
+lastmodified = "2026-12-28T16:17:31Z"
+mac = "ENC[AES256_GCM,data:WICi5gqB9iFRQkrfKzXpCqtQCa86cYhEli0pXnHE0W6LHqJE8TYBfIgdSB4Ruk9T7N3t8n9DsRqSk6B0ipsYSD4nnuqC3ki4iGnf92vW9vkXoUUths2hoABTNfyvPEPxjVL8V63ZTtlpnjwkOFyBoR3BkGNPxvxgI+lzY+Nq9OY=,iv:YCYNH4+nC3at7DKUf18he9LxqWt6aZWIW/0S/y2w4p8=,tag:1vXDZGe+HotsHg7m9eq0NA==,type:str]"
+unencrypted_suffix = "_unencrypted"
+version = "3.13.3"
+
+[[sops.age]]
+enc = '''
+-----BEGIN AGE ENCRYPTED FILE-----
+YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAxMVQ1VUg0U2twcExGcUxJ
+ZHI0S1pKVFA0T0E0bUh6a3JsNlI3aWtPVkRvCjYvQVZOdUpkM2FRQkhYMXl6M1hm
+QzlESUhHcStyaFRvNEdZdkJnNTU2RzgKLT4gaC1ncmVhc2UgakNDQU5SQWggOXBB
+CkdPU1dxcmw1dWUxMXRFdU9OUmdrCi0tLSA2alROalpqbXNaOUYvRkRTWVlacWJP
+UFRRZ2NRS3kvUkU3Tk9yMGFRWlBjChV3txoMlDkqQOtmt5A9TFhn7DMs3c59PYUN
+7WOJnVVo/5IHT2piKzynb0Dj+mB36w1ki6sa/lNiBCPj8HFp+qA=
+-----END AGE ENCRYPTED FILE-----
+'''
+recipient = "age1z9kzel7wesu8f8g9cq5zltyu2tg8k4kuh9clwne9slmsvf2v9qlqz992uw"

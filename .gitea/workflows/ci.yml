@@ -36,8 +36,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.MSRV }}
-      # "+MSRV" overrides rust-toolchain.toml; dev-dependencies and xtask are not part of the MSRV promise.
-      - run: cargo +${MSRV} check --workspace --exclude xtask --all-features --lib --bins
+      # "+MSRV" overrides rust-toolchain.toml; dev-dependencies, fuzz and xtask are not part of the MSRV promise.
+      - run: cargo +${MSRV} check --workspace --exclude sops-mini-fuzz --exclude xtask --all-features --lib --bins
 
   deny:
     runs-on: ubuntu-latest

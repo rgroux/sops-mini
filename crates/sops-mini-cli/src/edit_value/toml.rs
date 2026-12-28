@@ -11,7 +11,12 @@ pub(super) fn apply(clear: &str, path: &KeyPath, change: &Change) -> Result<Stri
         .parse()
         .map_err(|error| format!("invalid TOML: {error}"))?;
     edit(document.as_item_mut(), &path.steps, 0, change)?;
-    Ok(document.to_string())
+    let edited = document.to_string();
+    // A value can be nested deeper than what TOML parsers accept.
+    if edited.parse::<DocumentMut>().is_err() {
+        return Err("this change cannot be written in TOML".to_owned());
+    }
+    Ok(edited)
 }
 
 fn edit(item: &mut Item, steps: &[Step], done: usize, change: &Change) -> Result<(), String> {

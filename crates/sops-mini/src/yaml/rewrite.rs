@@ -6,6 +6,7 @@ use std::ops::Range;
 use yaml_serde::Value;
 use zeroize::Zeroizing;
 
+use super::scanner::UNICODE_BREAKS;
 use crate::format::value_type::{ClearValue, format_float};
 
 /// Text to put in place of a byte range of the source.
@@ -56,6 +57,8 @@ pub(crate) fn render_value(
 ) -> Zeroizing<String> {
     Zeroizing::new(match value {
         ClearValue::Str(text) if single_line && text.contains('\n') => double_quoted(text),
+        // Written as an escape sequence: as it is, it would end the line.
+        ClearValue::Str(text) if text.contains(UNICODE_BREAKS) => double_quoted(text),
         ClearValue::Str(text) => render_string(text, owner_indent),
         ClearValue::Int(number) => number.to_string(),
         ClearValue::Float(number) => render_float(*number),
@@ -119,7 +122,7 @@ pub(crate) fn double_quoted(text: &str) -> String {
             '\n' => quoted.push_str("\\n"),
             '\t' => quoted.push_str("\\t"),
             '\r' => quoted.push_str("\\r"),
-            control if control.is_control() => {
+            control if control.is_control() || UNICODE_BREAKS.contains(&control) => {
                 // Writing to a String cannot fail.
                 let _ = write!(quoted, "\\u{:04X}", u32::from(control));
             }

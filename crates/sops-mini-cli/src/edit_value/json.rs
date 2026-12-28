@@ -12,6 +12,10 @@ pub(super) fn apply(clear: &str, path: &KeyPath, change: &Change) -> Result<Stri
     let mut text =
         serde_json::to_string_pretty(&root).map_err(|error| format!("invalid JSON: {error}"))?;
     text.push('\n');
+    // A value can be nested deeper than what the JSON parser accepts.
+    if serde_json::from_str::<Value>(&text).is_err() {
+        return Err("this change cannot be written in JSON".to_owned());
+    }
     Ok(text)
 }
 

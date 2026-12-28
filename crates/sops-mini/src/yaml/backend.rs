@@ -10,6 +10,7 @@ use std::ops::Range;
 use crate::crypto::data_key::DataKey;
 use crate::crypto::mac::Mac;
 use crate::format::Format;
+use crate::format::enc_value;
 use crate::format::metadata::Metadata;
 use crate::format::rules::EncryptionRules;
 use crate::format::value_type::ClearValue;
@@ -20,7 +21,8 @@ use crate::yaml::comments::{decrypt_comments, open_comment_item};
 use crate::yaml::document::{Document, ScalarNode, ScalarStyle};
 use crate::yaml::metadata;
 use crate::yaml::rewrite::{self, Replacement};
-use crate::yaml::scanner::scan;
+use crate::yaml::scalar::unsupported;
+use crate::yaml::scanner::{scan, without_bom};
 use crate::{Error, Identities};
 
 /// YAML documents.
@@ -98,8 +100,20 @@ impl Backend for Yaml {
         if document.sops.is_some() {
             return Err(Error::AlreadyEncrypted);
         }
+        // Comments stay clear: this one would be taken for a comment that sops encrypted.
+        let is_encrypted = |span: &Range<usize>| enc_value::is_encrypted(&clear[span.clone()]);
+        if let Some(comment) = document
+            .comments
+            .iter()
+            .find(|comment| is_encrypted(&comment.span))
+        {
+            return Err(unsupported("comment starting with `ENC[`", comment.line));
+        }
         let mut mac = Mac::new(rules.mac_only_encrypted);
         let mut replacements = Vec::new();
+        // Like sops, which writes no byte order mark.
+        let bom = clear.len() - without_bom(clear).len();
+        replacements.push(Replacement::new(0..bom, ""));
         // An empty document is written by sops as its `sops` section alone: `{}` followed by
         // `sops:` would not be YAML.
         if let Some(line) = &document.empty_root {
@@ -109,8 +123,15 @@ impl Backend for Yaml {
             let Some(value) = &scalar.value else {
                 continue;
             };
-            let Some(mut enc) = seal_value(&scalar.path, value, data_key, rules, &mut mac)? else {
-                continue;
+            let sealed = seal_value(&scalar.path, value, data_key, rules, &mut mac)?;
+            let mut enc = match sealed {
+                Some(enc) => enc,
+                // Left as it is, a block that ends the document without an end of line would get one
+                // from the `sops` section that follows, and the value with it: written on one line.
+                None if scalar.style == ScalarStyle::Block && !clear.ends_with('\n') => {
+                    rewrite::render_value(value, scalar.owner_indent, true).to_string()
+                }
+                None => continue,
             };
             // A block scalar becomes one line: a comment on its header line is kept after the value.
             if scalar.style == ScalarStyle::Block

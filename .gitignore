@@ -4,6 +4,10 @@
 # Repo-local tools (xtask tools: zig, cargo-deny, ...)
 /.tools/
 
+# Inputs found by the fuzzer (cargo xtask fuzz)
+/fuzz/corpus/
+/fuzz/artifacts/
+
 # Coverage / profiling
 *.profraw
 *.profdata

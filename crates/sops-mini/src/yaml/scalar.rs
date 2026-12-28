@@ -9,6 +9,9 @@ use crate::Error;
 use crate::format::Format;
 use crate::format::value_type::ClearValue;
 
+/// The blanks of YAML. Other Unicode spaces, such as a no-break space, are part of the values.
+pub(super) const BLANKS: [char; 2] = [' ', '\t'];
+
 /// A token found on a line: its end (byte offset in the line) and where a trailing comment starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Token {
@@ -51,7 +54,8 @@ pub(super) fn single_quoted_end(line: &str, start: usize) -> Option<usize> {
 /// Finds the end of a plain token starting at `start`: the line end or a ` #` comment.
 pub(super) fn plain_token(line: &str, start: usize) -> Token {
     let comment = comment_start(line, start);
-    let end = start + line[start..comment.unwrap_or(line.len())].trim_end().len();
+    let token = &line[start..comment.unwrap_or(line.len())];
+    let end = start + token.trim_end_matches(BLANKS).len();
     Token { end, comment }
 }
 
@@ -70,7 +74,7 @@ pub(super) fn rest_of_line(
     line_number: usize,
 ) -> Result<Option<usize>, Error> {
     let rest = &line[from..];
-    let trimmed = rest.trim_start_matches([' ', '\t']);
+    let trimmed = rest.trim_start_matches(BLANKS);
     if trimmed.is_empty() {
         Ok(None)
     } else if trimmed.starts_with('#') && trimmed.len() < rest.len() {
@@ -112,7 +116,7 @@ pub(super) fn decode_key(token: &str, line_number: usize) -> Result<String, Erro
     yaml_serde::from_str(token).map_err(|_| syntax(line_number, "invalid key"))
 }
 
-fn from_value(value: Value, line_number: usize) -> Result<Option<ClearValue>, Error> {
+pub(super) fn from_value(value: Value, line_number: usize) -> Result<Option<ClearValue>, Error> {
     match value {
         Value::Null => Ok(None),
         Value::Bool(flag) => Ok(Some(ClearValue::Bool(flag))),

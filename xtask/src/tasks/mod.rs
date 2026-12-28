@@ -4,6 +4,7 @@ mod coverage;
 mod deny;
 mod dist;
 mod e2e;
+mod fuzz;
 mod interop;
 mod openbao;
 mod outdated;
@@ -19,6 +20,7 @@ pub(crate) const ALL: &[&Task] = &[
     &deny::TASK,
     &dist::TASK,
     &e2e::TASK,
+    &fuzz::TASK,
     &interop::TASK,
     &outdated::TASK,
     &publish_check::TASK,

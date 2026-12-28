@@ -28,6 +28,8 @@ allow = [
     "MIT",
     "MIT-0",
     "MPL-2.0",
+    # libFuzzer, in libfuzzer-sys: only built for the fuzz targets (`cargo xtask fuzz`).
+    "NCSA",
     "Unicode-3.0",
     # foldhash, the hasher of serde_json's `preserve_order` (JSON keys kept in document order).
     "Zlib",

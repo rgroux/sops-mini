@@ -144,3 +144,12 @@ fn integers_above_the_signed_range_are_floats_like_in_sops() {
         "{\n\t\"big\": 18446744073709552000,\n\t\"big_unencrypted\": 18446744073709552000,\n\t\"mid_unencrypted\": 9007199254740993\n}\n"
     );
 }
+
+/// Read one unit off in the last digit, a clear float would change the MAC of the file.
+#[test]
+fn floats_are_read_exactly() {
+    let clear = "{\n\t\"a\": 18.724158270135618,\n\t\"b_unencrypted\": 90.73038322028691\n}\n";
+    let recipients = Recipients::new().with_age(recipient("age-classic-1"));
+    let file = encrypt_text::<Json>(clear, &recipients).unwrap();
+    assert_eq!(decrypt_text::<Json>(&file, &key()).unwrap(), clear);
+}

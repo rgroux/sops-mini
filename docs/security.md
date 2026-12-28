@@ -18,6 +18,11 @@
   field. A cipher name read from a file is shown only if it looks like one.
 - **Robustness**: `unsafe_code` is forbidden; `unwrap`, `expect` and `panic` are denied outside tests;
   YAML anchors and aliases are refused (no expansion bombs).
+- **Fuzzing**: `cargo xtask fuzz` looks for a modified file that would be accepted, a value left in clear
+  by the encryption, and a document that changes when it is encrypted and decrypted (see
+  [Development](development.md#fuzzing)).
+- **YAML**: the values located in the text are compared with those read by the YAML parser; a document that
+  the two read differently is refused.
 
 ## What is not authenticated (as in sops)
 - **Comments** are not part of the MAC. An encrypted comment can be moved to another place of the same

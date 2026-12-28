@@ -15,7 +15,10 @@ pub(crate) const TASK: Task = Task {
 
 fn run(args: &Args) -> Result<()> {
     let mut command = cargo();
-    command.args(["package", "--workspace", "--exclude", "xtask", "--locked"]);
+    command.args(["package", "--workspace", "--locked"]);
+    for unpublished in ["sops-mini-fuzz", "xtask"] {
+        command.args(["--exclude", unpublished]);
+    }
     if args.flag("--allow-dirty") {
         command.arg("--allow-dirty");
     }

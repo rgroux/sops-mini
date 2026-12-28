@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/sops-mini", "crates/sops-mini-cli", "xtask"]
+members = ["crates/sops-mini", "crates/sops-mini-cli", "fuzz", "xtask"]
 
 [workspace.package]
 version = "0.2.6"
@@ -21,6 +21,8 @@ base64 = { version = "0.23.1", default-features = false, features = ["std"] }
 getrandom = { version = "0.4.4", default-features = false }
 # Command-line only: argument parsing.
 lexopt = "0.3.2"
+# Fuzz targets only (`cargo xtask fuzz`): libFuzzer.
+libfuzzer-sys = "0.4.13"
 proptest = "1.12.0"
 # encrypted_regex / unencrypted_regex rules (library) and .sops.yaml path_regex (command line); RE2
 # syntax, like Go's regexp used by sops.

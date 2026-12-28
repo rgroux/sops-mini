@@ -133,3 +133,13 @@ fn toml_missing_keys() {
         "nothing: not found"
     );
 }
+
+/// The parser refuses such a depth: the document written could not be read any more.
+#[test]
+fn toml_path_too_deep_is_refused() {
+    let path = KeyPath::parse(&["a"; 200].join(".")).unwrap();
+    assert_eq!(
+        apply("b = 1\n", &path, &Change::Set(json!(1))).unwrap_err(),
+        "this change cannot be written in TOML"
+    );
+}

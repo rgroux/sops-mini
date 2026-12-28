@@ -2,6 +2,7 @@
 //! `sops:` section, and the comments that sops encrypted.
 
 pub(crate) mod backend;
+mod check;
 mod comments;
 pub(crate) mod document;
 pub(crate) mod metadata;

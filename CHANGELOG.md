@@ -6,6 +6,34 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+Problems found by fuzzing (`cargo xtask fuzz`, new):
+
+- YAML: a document whose first key is indented was encrypted into a file that could not be opened any
+  more, its `sops` section being at the first column. It is now refused, before anything is written.
+- YAML: a clear comment starting with `ENC[` was kept, then taken for an encrypted comment: the file could
+  not be opened. It is now refused.
+- YAML: a document starting with a byte order mark (written by some Windows editors) was refused, or
+  gave an unreadable file. It is now read, and the mark is left out like in sops.
+- Command line: `set` refuses a path so deep that the document could not be read any more.
+- YAML: line breaks other than LF and CRLF (a carriage return alone, U+0085, U+2028, U+2029) outside a
+  quoted string could leave in clear a key written after one of them in a comment, or give an unreadable
+  file. They are now refused.
+- YAML: a no-break space (or another Unicode space) at the end of a value was left out of the
+  encrypted value, and stayed in clear after it. Such a file, written by an earlier version, only
+  opens with that version.
+- YAML: a block value (`|` or `>`) that ends a document without a final end of line got one more end of
+  line. The value is now the one that sops reads.
+- JSON: some numbers with 17 significant digits were read with a different last digit. The value
+  changed, and a file written by sops with such a number in clear was refused (MAC mismatch).
+
+### Security
+
+- YAML: the values located in the text are compared with those read by the YAML parser. A document that
+  the two read differently is refused, instead of being encrypted with a part of a value in clear or
+  changed.
+
 ## [0.2.6] - 2026-12-28
 
 ### Added

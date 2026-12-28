@@ -1,0 +1,64 @@
+# Fuzz targets of the workspace (`cargo xtask fuzz`). Never published.
+
+[package]
+name = "sops-mini-fuzz"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[package.metadata]
+# Marks the crate for cargo-fuzz.
+cargo-fuzz = true
+
+[lib]
+# Its only unit tests are those of the command-line modules, already run in their crate.
+test = false
+doctest = false
+
+[[bin]]
+name = "decrypt"
+path = "fuzz_targets/decrypt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "round_trip"
+path = "fuzz_targets/round_trip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "edit"
+path = "fuzz_targets/edit.rs"
+test = false
+doc = false
+bench = false
+
+[dependencies]
+serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
+# Without "vault": a mutated file must never start a request.
+sops-mini = { workspace = true, features = ["json", "toml"] }
+toml_edit.workspace = true
+yaml_serde.workspace = true
+zeroize.workspace = true
+
+# Only built by cargo-fuzz, which sets `--cfg fuzzing`: libFuzzer needs a C++ compiler, the other builds
+# of the workspace do not.
+[target.'cfg(fuzzing)'.dependencies]
+libfuzzer-sys.workspace = true
+
+# Not the lints of the workspace: the checks panic on purpose, and `fuzz_target!` exports a C symbol.
+[lints.rust]
+missing_docs = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# A failed check panics: that is how libFuzzer sees it.
+missing_panics_doc = "allow"

@@ -1,0 +1,32 @@
+---
+# Every style of the supported subset
+plain: a b # trailing
+"quoted key": "tab\t \u00e9 \"x\""
+'single': 'it''s'
+literal: |
+  line 1
+
+  line 3
+folded: >-
+  one
+  two
+keep: |+
+  text
+
+indented: |2
+   three
+list:
+- a
+- - b
+  - c
+- key: value
+  other: null
+-
+  - 1.5
+  - 0x1F
+  - .inf
+  - ~
+empty: {}
+none: []
+clear_unencrypted:
+  inner: visible

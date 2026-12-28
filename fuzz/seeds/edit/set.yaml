@@ -1,0 +1,10 @@
+a.b[0].c
+"new"
+a:
+  # note
+  b:
+    - c: 1 # one
+      d: x
+  e: |
+    text
+f: 2

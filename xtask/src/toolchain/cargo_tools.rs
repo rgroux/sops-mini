@@ -1,4 +1,4 @@
-//! Cargo subcommands the tasks run (cargo-deny, cargo-llvm-cov, the packaging tools of `dist`): the system's when it is recent enough,
+//! Cargo subcommands the tasks run (cargo-deny, cargo-llvm-cov, cargo-fuzz, the packaging tools of `dist`): the system's when it is recent enough,
 //! else the one installed into `.tools/cargo` with `cargo install`.
 
 use std::ffi::OsString;
@@ -33,6 +33,14 @@ pub(crate) const LLVM_COV: CargoTool = CargoTool {
     package: "cargo-llvm-cov",
     version: "0.9.4",
     used_by: "coverage",
+};
+
+/// Its version of libFuzzer comes with the `libfuzzer-sys` crate, compiled with the targets.
+pub(crate) const FUZZ: CargoTool = CargoTool {
+    name: "cargo-fuzz",
+    package: "cargo-fuzz",
+    version: "0.13.2",
+    used_by: "fuzz",
 };
 
 /// `cargo upgrade`, to find the dependencies of the manifests that have a newer version.

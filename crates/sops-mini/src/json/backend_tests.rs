@@ -153,3 +153,13 @@ fn floats_are_read_exactly() {
     let file = encrypt_text::<Json>(clear, &recipients).unwrap();
     assert_eq!(decrypt_text::<Json>(&file, &key()).unwrap(), clear);
 }
+
+/// sops keeps both, encrypts both, and both enter the MAC.
+#[test]
+fn a_key_written_twice_is_kept_twice() {
+    let clear = "{\n\t\"a\": \"x\",\n\t\"b\": {\n\t\t\"c\": 1,\n\t\t\"c\": 2\n\t},\n\t\"a\": \"y\",\n\t\"d_unencrypted\": 1,\n\t\"d_unencrypted\": 2\n}\n";
+    let recipients = Recipients::new().with_age(recipient("age-classic-1"));
+    let file = encrypt_text::<Json>(clear, &recipients).unwrap();
+    assert_eq!(file.matches("\"a\": \"ENC[").count(), 2, "{file}");
+    assert_eq!(decrypt_text::<Json>(&file, &key()).unwrap(), clear);
+}

@@ -14,11 +14,24 @@ written by `sops` 3.13.3 with `age` 1.4.0.
 - Integers: decimal (`9007199254740993` kept exactly).
 - Floats: Go `strconv.FormatFloat(f, 'f', -1, 64)`, never an exponent: `1.0` → `1`, `1e10` →
   `10000000000`, `1.5e-7` → `0.00000015`, `1.7976931348623157e308` → 309 digits.
+- YAML numbers are those of Go `yaml.v3`: underscores are removed, a leading `0` means octal (`0644` is
+  420), `0x`, `0o` and `0b` prefixes are read in both cases, and digits that are not octal give a float
+  (`0864` is 864). `yaml_serde` takes them for strings: sops-mini reads them itself.
 - Booleans: `True` / `False`, capitalized (inherited from the first, Python, version of sops), in the
   encrypted text and in the MAC input. Found by the interoperability test: `true` decrypts, but gives a
   MAC that sops does not accept.
 - Note: `sops decrypt` *prints* floats differently (`1e+10`, `1.5e-07`); that is its YAML emitter, not the
   encrypted text.
+
+### Keys
+- YAML: only strings. `sops` refuses `8080:`, `true:` or `null:`; `"8080":` is accepted. sops-mini refuses them
+  when it encrypts, and still opens the files that its earlier versions wrote with them.
+- JSON: a key written twice in an object is kept twice, each value encrypted and in the MAC.
+
+### Known differences
+- A YAML date (`2020-01-01`) has the type `time` for `sops`, which writes it back as
+  `2020-01-01T00:00:00Z`. It is a string for sops-mini, which does not read the type `time`.
+- Integers above 64 signed bits are refused by `sops`; sops-mini accepts them up to 64 unsigned bits.
 
 ### Values that are not encrypted
 - Empty strings (`""`, `''`) and nulls (empty value, `null`, `~`) stay as they are (`""` and `null` in the

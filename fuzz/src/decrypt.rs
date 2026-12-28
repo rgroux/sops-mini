@@ -67,6 +67,11 @@ fn authenticated_contents(input: &str) -> Vec<Vec<u8>> {
         if let Ok(clear) = decrypt(input, format, &identities) {
             let document = Node::parse(&clear, format)
                 .unwrap_or_else(|| panic!("the decrypted text is not {format}:\n{clear}"));
+            let document = if format == Format::Yaml {
+                document.numbers_of_sops()
+            } else {
+                document
+            };
             let mut content = Vec::new();
             document.walk(&mut Vec::new(), &mut |_, scalar| {
                 content.extend_from_slice(scalar.text.as_bytes());

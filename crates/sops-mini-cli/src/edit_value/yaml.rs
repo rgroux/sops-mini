@@ -443,8 +443,12 @@ fn render_item(value: &serde_json::Value, column: usize) -> Result<String, Strin
 }
 
 fn render(value: &serde_json::Value, column: usize) -> Result<String, String> {
+    let mut value = value.clone();
+    let mut quoted = Quoted::new(&value);
+    quoted.take_all(&mut value);
     let text =
-        yaml_serde::to_string(value).map_err(|error| format!("cannot write YAML: {error}"))?;
+        yaml_serde::to_string(&value).map_err(|error| format!("cannot write YAML: {error}"))?;
+    let text = quoted.put_back(text);
     let padding = " ".repeat(column);
     let mut result = String::new();
     for (position, line) in text.split_inclusive('\n').enumerate() {
@@ -454,6 +458,76 @@ fn render(value: &serde_json::Value, column: usize) -> Result<String, String> {
         result.push_str(line);
     }
     Ok(result)
+}
+
+/// Strings that sops would read as numbers without quotes (`0644`, `1_000`): `yaml_serde` does not
+/// quote them all. They are replaced by markers, then by their quoted text once the YAML is written.
+struct Quoted {
+    /// A word that the value does not contain.
+    marker: String,
+    texts: Vec<String>,
+}
+
+impl Quoted {
+    fn new(value: &serde_json::Value) -> Self {
+        let text = value.to_string();
+        let mut marker = "quoted".to_owned();
+        while text.contains(&marker) {
+            marker.push('q');
+        }
+        Self {
+            marker,
+            texts: Vec::new(),
+        }
+    }
+
+    /// The marker number `index`, closed by a letter so that none is the start of another.
+    fn marker(&self, index: usize) -> String {
+        format!("{}{index}z", self.marker)
+    }
+
+    fn take(&mut self, text: &mut String) {
+        // Wider than the numbers of sops: quotes never change a string.
+        let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+        let number = (digits.starts_with('0') || digits.contains('_'))
+            && digits.starts_with(|first: char| first.is_ascii_digit() || first == '_')
+            && digits
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"_.+-".contains(&byte));
+        if number {
+            let marker = self.marker(self.texts.len());
+            self.texts.push(std::mem::replace(text, marker));
+        }
+    }
+
+    fn take_all(&mut self, value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::String(text) => self.take(text),
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    self.take_all(item);
+                }
+            }
+            serde_json::Value::Object(entries) => {
+                *entries = std::mem::take(entries)
+                    .into_iter()
+                    .map(|(mut key, mut item)| {
+                        self.take(&mut key);
+                        self.take_all(&mut item);
+                        (key, item)
+                    })
+                    .collect();
+            }
+            _ => {}
+        }
+    }
+
+    fn put_back(&self, mut yaml: String) -> String {
+        for (index, text) in self.texts.iter().enumerate() {
+            yaml = yaml.replacen(&self.marker(index), &format!("\"{text}\""), 1);
+        }
+        yaml
+    }
 }
 
 /// The edited text must parse to the original document with exactly this change.

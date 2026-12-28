@@ -3,20 +3,21 @@
 //! Paths follow the YAML rules: object keys from the root, array items add no segment. Values are
 //! visited in document order (objects keep their key order), the same for encryption and decryption.
 
-use serde_json::{Map, Number, Value};
+use serde_json::{Number, Value};
 
 use crate::Error;
 use crate::format::value_type::ClearValue;
+use crate::json::node::{Node, Object};
 use crate::tree::structured::Visit;
 use crate::tree::value::corrupted;
 
 /// Visits every scalar of an object (`null` excepted), in document order.
 pub(super) fn walk_object(
-    map: &mut Map<String, Value>,
+    object: &mut Object,
     path: &mut Vec<String>,
     visit: &mut Visit<'_, Value>,
 ) -> Result<(), Error> {
-    for (key, item) in map.iter_mut() {
+    for (key, item) in object.iter_mut() {
         path.push(key.clone());
         walk_value(item, path, visit)?;
         path.pop();
@@ -25,21 +26,21 @@ pub(super) fn walk_object(
 }
 
 fn walk_value(
-    value: &mut Value,
+    node: &mut Node,
     path: &mut Vec<String>,
     visit: &mut Visit<'_, Value>,
 ) -> Result<(), Error> {
-    match value {
+    match node {
         // sops leaves `null` as it is, outside the MAC.
-        Value::Null => Ok(()),
-        Value::Array(items) => {
+        Node::Scalar(Value::Null) => Ok(()),
+        Node::Array(items) => {
             for item in items {
                 walk_value(item, path, visit)?;
             }
             Ok(())
         }
-        Value::Object(map) => walk_object(map, path, visit),
-        Value::Bool(_) | Value::Number(_) | Value::String(_) => visit(path, value),
+        Node::Object(object) => walk_object(object, path, visit),
+        Node::Scalar(value) => visit(path, value),
     }
 }
 

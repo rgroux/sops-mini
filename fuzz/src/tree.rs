@@ -5,6 +5,10 @@ use sops_mini::Format;
 use toml_edit::{DocumentMut, Item, TableLike, Value as Toml};
 use yaml_serde::Value as Yaml;
 
+use crate::format::json_node;
+use crate::format::number;
+use crate::format::value_type::ClearValue;
+
 /// A parsed document, or a part of it.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Node {
@@ -40,12 +44,34 @@ impl Node {
                 let text = text.strip_prefix('\u{feff}').unwrap_or(text);
                 yaml_serde::from_str(text).ok().map(|value| yaml(&value))
             }
-            Format::Json => serde_json::from_str(text).ok().map(|value| json(&value)),
+            Format::Json => serde_json::from_str(text).ok().map(|node| json_node(&node)),
             Format::Toml => text
                 .parse::<DocumentMut>()
                 .ok()
                 .map(|document| table(document.as_table())),
             _ => None,
+        }
+    }
+
+    /// The same YAML document with the numbers of sops (`0644`), strings for the parser. A quoted string
+    /// changes too: the parser does not tell the difference.
+    pub(crate) fn numbers_of_sops(&self) -> Self {
+        match self {
+            Self::Null => Self::Null,
+            Self::Scalar(found) => match (found.kind, number::read(&found.text)) {
+                (Kind::Text, Some(ClearValue::Int(integer))) => {
+                    scalar(Kind::Integer, integer.to_string())
+                }
+                (Kind::Text, Some(ClearValue::Float(number))) => float(number),
+                _ => Self::Scalar(found.clone()),
+            },
+            Self::List(items) => Self::List(items.iter().map(Self::numbers_of_sops).collect()),
+            Self::Map(entries) => Self::Map(
+                entries
+                    .iter()
+                    .map(|(key, node)| (key.clone(), node.numbers_of_sops()))
+                    .collect(),
+            ),
         }
     }
 
@@ -144,6 +170,20 @@ fn yaml_key(key: &Yaml) -> String {
     match key {
         Yaml::String(text) => text.clone(),
         other => format!("{other:?}"),
+    }
+}
+
+/// A JSON document, with the keys written twice.
+fn json_node(node: &json_node::Node) -> Node {
+    match node {
+        json_node::Node::Scalar(value) => json(value),
+        json_node::Node::Array(items) => Node::List(items.iter().map(json_node).collect()),
+        json_node::Node::Object(entries) => Node::Map(
+            entries
+                .iter()
+                .map(|(key, node)| (key.clone(), json_node(node)))
+                .collect(),
+        ),
     }
 }
 

@@ -3,12 +3,13 @@
 
 use std::fmt::Write as _;
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use crate::format::value_type::format_float;
+use crate::json::node::{Node, Object};
 
 /// Text of a document (a top-level object), ending with a newline.
-pub(crate) fn render(document: &Map<String, Value>) -> String {
+pub(crate) fn render(document: &Object) -> String {
     let mut text = String::new();
     write_object(&mut text, document, 0);
     text.push('\n');
@@ -17,7 +18,7 @@ pub(crate) fn render(document: &Map<String, Value>) -> String {
 
 /// Adds a last member to an object written by [`render`], without parsing it again: the closing `}`
 /// becomes `,` and the new member, written at the first level.
-pub(crate) fn append_member(object: &str, key: &str, value: &Value) -> String {
+pub(crate) fn append_member(object: &str, key: &str, value: &Node) -> String {
     let body = object.trim_end();
     let body = body.strip_suffix('}').unwrap_or(body).trim_end();
     let mut text = body.to_owned();
@@ -31,22 +32,10 @@ pub(crate) fn append_member(object: &str, key: &str, value: &Value) -> String {
     text
 }
 
-fn write_value(out: &mut String, value: &Value, depth: usize) {
-    match value {
-        Value::Null => out.push_str("null"),
-        Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
-        // As in sops (Go), a number that is not a 64-bit signed integer is a 64-bit float, even an
-        // integer above `i64::MAX`. Without `arbitrary_precision`, `as_f64` always gives one.
-        Value::Number(number) => match number.as_i64() {
-            Some(integer) => out.push_str(&integer.to_string()),
-            None => out.push_str(
-                &number
-                    .as_f64()
-                    .map_or_else(|| number.to_string(), go_json_float),
-            ),
-        },
-        Value::String(text) => write_string(out, text),
-        Value::Array(items) => {
+fn write_value(out: &mut String, node: &Node, depth: usize) {
+    match node {
+        Node::Scalar(value) => write_scalar(out, value),
+        Node::Array(items) => {
             if items.is_empty() {
                 out.push_str("[]");
                 return;
@@ -61,17 +50,37 @@ fn write_value(out: &mut String, value: &Value, depth: usize) {
             indent(out, depth);
             out.push(']');
         }
-        Value::Object(map) => write_object(out, map, depth),
+        Node::Object(object) => write_object(out, object, depth),
     }
 }
 
-fn write_object(out: &mut String, map: &Map<String, Value>, depth: usize) {
-    if map.is_empty() {
+fn write_scalar(out: &mut String, value: &Value) {
+    match value {
+        Value::Null => out.push_str("null"),
+        Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
+        // As in sops (Go), a number that is not a 64-bit signed integer is a 64-bit float, even an
+        // integer above `i64::MAX`. Without `arbitrary_precision`, `as_f64` always gives one.
+        Value::Number(number) => match number.as_i64() {
+            Some(integer) => out.push_str(&integer.to_string()),
+            None => out.push_str(
+                &number
+                    .as_f64()
+                    .map_or_else(|| number.to_string(), go_json_float),
+            ),
+        },
+        Value::String(text) => write_string(out, text),
+        // Never in a scalar node.
+        Value::Array(_) | Value::Object(_) => {}
+    }
+}
+
+fn write_object(out: &mut String, object: &Object, depth: usize) {
+    if object.is_empty() {
         out.push_str("{}");
         return;
     }
     out.push('{');
-    for (index, (key, item)) in map.iter().enumerate() {
+    for (index, (key, item)) in object.iter().enumerate() {
         out.push_str(if index == 0 { "\n" } else { ",\n" });
         indent(out, depth + 1);
         write_string(out, key);

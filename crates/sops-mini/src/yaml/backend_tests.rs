@@ -206,3 +206,44 @@ fn unicode_line_breaks_in_a_value_are_kept() {
         assert_eq!(decrypted, clear);
     }
 }
+
+/// Octal numbers and underscores, as sops reads them; a string that looks like one keeps its quotes.
+#[test]
+fn numbers_are_those_of_sops() {
+    let clear = "mode: 0644\nsize: 1_000\nzip: 0864\ntext: \"0644\"\nother: '1_000'\n";
+    let file = encrypt_yaml(clear).unwrap();
+    assert_eq!(file.matches("type:int").count(), 2, "{file}");
+    assert_eq!(
+        decrypt_yaml(&file).unwrap(),
+        "mode: 420\nsize: 1000\nzip: 864.0\ntext: '0644'\nother: \"1_000\"\n"
+    );
+    // Left clear, they stay as written.
+    let clear = "mode_unencrypted: 0644\n";
+    assert_eq!(decrypt_yaml(&encrypt_yaml(clear).unwrap()).unwrap(), clear);
+}
+
+/// Written by sops-mini 0.2.6: the text `0644` is in the MAC, and the key is not a string.
+#[test]
+fn a_file_of_an_earlier_version_still_opens() {
+    const FILE: &str = include_str!("../../tests/sops_mini_0_2_6/clear-number-and-key.enc.yaml");
+    let clear = "mode_unencrypted: 0644\n8080: x\n";
+    assert_eq!(decrypt_yaml(FILE).unwrap(), clear);
+    // A modification is still refused.
+    let modified = FILE.replace("mode_unencrypted: 0644", "mode_unencrypted: 0645");
+    assert_eq!(decrypt_yaml(&modified).unwrap_err(), Error::MacMismatch);
+}
+
+#[test]
+fn a_key_that_is_not_a_string_is_refused() {
+    for key in ["8080", "true", "~", "1.5", "010", "1_000"] {
+        assert_eq!(
+            encrypt_yaml(&format!("a:\n  - {key}: x\n"))
+                .unwrap_err()
+                .to_string(),
+            "unsupported by sops-mini: key that is not a string, which sops refuses: write it \
+             between quotes (line 2)",
+            "{key}"
+        );
+    }
+    assert!(encrypt_yaml("\"8080\": x\non: y\n1:30: z\n").is_ok());
+}

@@ -4,6 +4,8 @@
 
 pub mod decrypt;
 pub mod edit;
+#[allow(dead_code)]
+mod format;
 mod keys;
 pub mod round_trip;
 mod tree;

@@ -5,7 +5,7 @@
 //! the MAC; an empty content stays `""`, as sops leaves empty strings. sops writes no encryption rule
 //! in these files, and refuses an envelope with any other field.
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use crate::crypto::aead;
 use crate::crypto::data_key::DataKey;
@@ -15,6 +15,7 @@ use crate::format::metadata::Metadata;
 use crate::format::rules::EncryptionRules;
 use crate::format::value_type::ValueType;
 use crate::json::backend::parse;
+use crate::json::node::{Node, take};
 use crate::json::{metadata, render};
 use crate::keys::open::open_data_key;
 use crate::tree::backend::{Backend, OpenedFile};
@@ -34,19 +35,18 @@ impl Backend for Binary {
 
     fn open(source: &str, identities: &Identities) -> Result<OpenedFile, Error> {
         let mut envelope = parse(source)?;
-        let sops = envelope.shift_remove("sops").ok_or(Error::NotSops)?;
-        let metadata = metadata::read(&sops)?;
+        let sops = take(&mut envelope, "sops").ok_or(Error::NotSops)?;
+        let metadata = metadata::read(&sops.into())?;
         let path = [DATA.to_owned()];
-        let data = envelope
-            .shift_remove(DATA)
+        let data = take(&mut envelope, DATA)
             .ok_or_else(|| corrupted(&path, "no binary data in the file"))?;
-        if let Some(other) = envelope.keys().next() {
+        if let Some((other, _)) = envelope.first() {
             return Err(corrupted(
                 std::slice::from_ref(other),
                 "unexpected field in a binary file",
             ));
         }
-        let Value::String(data) = data else {
+        let Node::Scalar(Value::String(data)) = data else {
             return Err(corrupted(&path, "binary data is not a string"));
         };
         let data_key = open_data_key(&metadata, identities)?;
@@ -95,15 +95,16 @@ impl Backend for Binary {
     }
 
     fn assemble(data: &str, metadata: &Metadata) -> String {
-        let mut envelope = Map::new();
-        envelope.insert(DATA.to_owned(), Value::from(data));
-        envelope.insert("sops".to_owned(), metadata::to_value(metadata));
+        let envelope = vec![
+            (DATA.to_owned(), Node::Scalar(Value::from(data))),
+            ("sops".to_owned(), metadata::to_value(metadata).into()),
+        ];
         render::render(&envelope)
     }
 
     fn metadata(source: &str) -> Result<Metadata, Error> {
-        let envelope = parse(source)?;
-        metadata::read(envelope.get("sops").ok_or(Error::NotSops)?)
+        let sops = take(&mut parse(source)?, "sops").ok_or(Error::NotSops)?;
+        metadata::read(&sops.into())
     }
 }
 

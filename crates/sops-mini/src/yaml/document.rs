@@ -19,6 +19,8 @@ pub(crate) struct Document {
     /// Byte range of the line of a root written `{}` (an empty document), end of line included: sops
     /// writes such a document as the `sops` section alone, so encryption removes this line.
     pub(crate) empty_root: Option<Range<usize>>,
+    /// 1-based line of the first key that is not a string (`8080:`, `true:`).
+    pub(crate) non_string_key: Option<usize>,
 }
 
 /// How a scalar is written in the source.
@@ -43,6 +45,9 @@ pub(crate) struct ScalarNode {
     pub(crate) owner_indent: usize,
     /// Decoded value; `None` for an explicit null (`null`, `~`).
     pub(crate) value: Option<ClearValue>,
+    /// The value is a number for sops only (`0644`, see `number.rs`); sops-mini read it as a string
+    /// before 0.2.7.
+    pub(crate) sops_number: bool,
     /// 1-based line, for error messages.
     pub(crate) line: usize,
 }

@@ -6,7 +6,23 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+Aligned with sops 3.13.3:
+
+- YAML: numbers with a leading zero, underscores or an upper-case prefix (`0644`, `1_000`, `0X1F`) are
+  read as sops does: `0644` is the octal number 420, and `0864` the float 864. They were strings, and
+  `sops` refused a file where one was left in clear (MAC mismatch). An encrypted `0644` is therefore
+  decrypted as `420`, like with `sops`: write codes such as `01234` between quotes. Files written by
+  earlier versions still open.
+- YAML: a key that is not a string (`8080:`, `true:`) is refused when encrypting, as by `sops`, which
+  could not open such a file: write it between quotes. Files that already have one still open.
+- JSON: a key written twice in an object is kept twice. Only its last value was kept, and a file of `sops`
+  with such a key was refused (MAC mismatch). `set` and `unset` refuse these documents.
+
 ### Fixed
+
+- YAML: a decrypted string that looks like such a number is written between quotes, also by `set`.
 
 Problems found by fuzzing (`cargo xtask fuzz`, new):
 

@@ -6,6 +6,7 @@ mod check;
 mod comments;
 pub(crate) mod document;
 pub(crate) mod metadata;
+mod number;
 pub(crate) mod rewrite;
 mod scalar;
 pub(crate) mod scanner;

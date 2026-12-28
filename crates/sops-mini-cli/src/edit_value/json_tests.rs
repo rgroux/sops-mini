@@ -69,3 +69,19 @@ fn json_path_too_deep_is_refused() {
         "this change cannot be written in JSON"
     );
 }
+
+/// `serde_json` would keep the last one only.
+#[test]
+fn json_key_written_twice_is_refused() {
+    let path = KeyPath::parse("b").unwrap();
+    let error = apply(
+        r#"{"list": [{"a": 1, "a": 2}]}"#,
+        &path,
+        &Change::Set(json!(1)),
+    )
+    .unwrap_err();
+    assert!(
+        error.starts_with("invalid JSON: key `a` written twice"),
+        "{error}"
+    );
+}

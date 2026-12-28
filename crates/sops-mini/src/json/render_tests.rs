@@ -3,15 +3,19 @@
 use serde_json::{Value, json};
 
 use super::{append_member, go_json_float, render, write_string};
+use crate::json::node::Node;
 
 #[test]
 fn layout_is_the_one_of_sops() {
     let value = json!({"a": 1, "list": ["x", [], {}, {"k": null}], "empty": {}});
+    let Node::Object(document) = Node::from(value) else {
+        unreachable!()
+    };
     assert_eq!(
-        render(value.as_object().unwrap()),
+        render(&document),
         "{\n\t\"a\": 1,\n\t\"list\": [\n\t\t\"x\",\n\t\t[],\n\t\t{},\n\t\t{\n\t\t\t\"k\": null\n\t\t}\n\t],\n\t\"empty\": {}\n}\n"
     );
-    assert_eq!(render(&serde_json::Map::new()), "{}\n");
+    assert_eq!(render(&Vec::new()), "{}\n");
 }
 
 #[test]
@@ -58,11 +62,11 @@ fn floats_are_written_like_go() {
 fn a_member_is_appended_without_parsing() {
     let sops = json!({"version": "3.13.3"});
     assert_eq!(
-        append_member("{\n\t\"a\": 1\n}\n", "sops", &sops),
+        append_member("{\n\t\"a\": 1\n}\n", "sops", &sops.into()),
         "{\n\t\"a\": 1,\n\t\"sops\": {\n\t\t\"version\": \"3.13.3\"\n\t}\n}\n"
     );
     assert_eq!(
-        append_member("{}\n", "sops", &Value::Bool(true)),
+        append_member("{}\n", "sops", &Value::Bool(true).into()),
         "{\n\t\"sops\": true\n}\n"
     );
 }

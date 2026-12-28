@@ -35,38 +35,28 @@ impl Backend for Yaml {
         let metadata = metadata::parse(&source[sops_section.clone()])?;
         let data_key = open_data_key(&metadata, identities)?;
 
-        let mut mac = Mac::new(metadata.rules.mac_only_encrypted);
-        let mut replacements = Vec::new();
-        for scalar in data_scalars(&document) {
-            let Some(value) = &scalar.value else {
-                continue;
-            };
-            let path = &scalar.path;
-            match open_value(path, value, &data_key, &metadata.rules, &mut mac)? {
-                Opened::Unchanged => {}
-                Opened::Decrypted(ClearValue::Datetime(_)) => {
-                    return Err(corrupted(path, "datetime type in a YAML file"));
-                }
-                Opened::Decrypted(clear) => {
-                    // A comment after the value must stay on the value's line.
-                    let rest_of_line = source[scalar.span.end..].lines().next().unwrap_or_default();
-                    let single_line = !rest_of_line.trim().is_empty();
-                    let text = rewrite::render_value(&clear, scalar.owner_indent, single_line);
-                    replacements.push(Replacement::new(scalar.span.clone(), text.as_str()));
-                }
-                Opened::Comment(enc) => {
-                    replacements.push(open_comment_item(source, scalar, &enc, &data_key)?);
-                }
-            }
+        let open = |reading| {
+            open_values(
+                source,
+                &document,
+                &sops_section,
+                &metadata,
+                &data_key,
+                reading,
+            )
+        };
+        let (sops_mac, mut replacements) = open(Reading::Sops)?;
+        let mut mac = verify_mac(sops_mac.clone(), &metadata, &data_key);
+        if mac == Err(Error::MacMismatch)
+            && document.scalars.iter().any(|scalar| scalar.sops_number)
+        {
+            let (text_mac, text_replacements) = open(Reading::NumbersAsText)?;
+            verify_mac(text_mac, &metadata, &data_key)?;
+            // The MAC that sops expects, if the file is written again.
+            mac = Ok(sops_mac.finish());
+            replacements = text_replacements;
         }
-        replacements.extend(decrypt_comments(
-            source,
-            &document,
-            &sops_section,
-            &data_key,
-        )?);
-
-        let mac = verify_mac(mac, &metadata, &data_key)?;
+        let mac = mac?;
         replacements.push(Replacement::new(sops_section.clone(), ""));
         let mut clear = rewrite::apply(source, replacements);
         // A file without data (written for an empty document) decrypts to `{}`, like `sops decrypt`:
@@ -99,6 +89,12 @@ impl Backend for Yaml {
         let document = scan(clear)?;
         if document.sops.is_some() {
             return Err(Error::AlreadyEncrypted);
+        }
+        if let Some(line) = document.non_string_key {
+            return Err(unsupported(
+                "key that is not a string, which sops refuses: write it between quotes",
+                line,
+            ));
         }
         // Comments stay clear: this one would be taken for a comment that sops encrypted.
         let is_encrypted = |span: &Range<usize>| enc_value::is_encrypted(&clear[span.clone()]);
@@ -160,6 +156,58 @@ impl Backend for Yaml {
         let section = scan(source)?.sops.ok_or(Error::NotSops)?;
         metadata::parse(&source[section])
     }
+}
+
+/// How the clear numbers that only sops takes for numbers (`0644`) enter the MAC.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reading {
+    Sops,
+    /// As their text: files written by sops-mini before 0.2.7.
+    NumbersAsText,
+}
+
+/// Decrypts the values and the comments of a file: its MAC, and the replacements that make it clear.
+fn open_values(
+    source: &str,
+    document: &Document,
+    sops_section: &Range<usize>,
+    metadata: &Metadata,
+    data_key: &DataKey,
+    reading: Reading,
+) -> Result<(Mac, Vec<Replacement>), Error> {
+    let mut mac = Mac::new(metadata.rules.mac_only_encrypted);
+    let mut replacements = Vec::new();
+    for scalar in data_scalars(document) {
+        let Some(value) = &scalar.value else {
+            continue;
+        };
+        let text;
+        let value = if scalar.sops_number && reading == Reading::NumbersAsText {
+            text = ClearValue::Str(source[scalar.span.clone()].to_owned());
+            &text
+        } else {
+            value
+        };
+        let path = &scalar.path;
+        match open_value(path, value, data_key, &metadata.rules, &mut mac)? {
+            Opened::Unchanged => {}
+            Opened::Decrypted(ClearValue::Datetime(_)) => {
+                return Err(corrupted(path, "datetime type in a YAML file"));
+            }
+            Opened::Decrypted(clear) => {
+                // A comment after the value must stay on the value's line.
+                let rest_of_line = source[scalar.span.end..].lines().next().unwrap_or_default();
+                let single_line = !rest_of_line.trim().is_empty();
+                let text = rewrite::render_value(&clear, scalar.owner_indent, single_line);
+                replacements.push(Replacement::new(scalar.span.clone(), text.as_str()));
+            }
+            Opened::Comment(enc) => {
+                replacements.push(open_comment_item(source, scalar, &enc, data_key)?);
+            }
+        }
+    }
+    replacements.extend(decrypt_comments(source, document, sops_section, data_key)?);
+    Ok((mac, replacements))
 }
 
 /// Whether a text holds anything but blank lines, comments and a `---` marker.

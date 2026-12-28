@@ -6,6 +6,7 @@ use std::ops::Range;
 use yaml_serde::Value;
 use zeroize::Zeroizing;
 
+use super::number;
 use super::scanner::UNICODE_BREAKS;
 use crate::format::value_type::{ClearValue, format_float};
 
@@ -89,6 +90,10 @@ fn render_string(text: &str, owner_indent: usize) -> String {
     let rendered =
         Zeroizing::new(yaml_serde::to_string(&Value::String(text.to_owned())).unwrap_or_default());
     let rendered = rendered.strip_suffix('\n').unwrap_or(&rendered);
+    // Quoted: without quotes, sops would read a number (`0644`).
+    if number::read(rendered).is_some() {
+        return double_quoted(text);
+    }
     if !rendered.is_empty() && !rendered.contains('\n') {
         return rendered.to_owned();
     }

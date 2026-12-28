@@ -242,3 +242,19 @@ fn changes_that_cannot_be_written_in_place() {
         "this change cannot be written in place in this document (use `edit`)"
     );
 }
+
+/// Without quotes, sops would read numbers.
+#[test]
+fn strings_that_sops_reads_as_numbers_are_quoted() {
+    let run = |value| {
+        let path = KeyPath::parse("a").unwrap();
+        apply("a: 1\n", &path, &Change::Set(value)).unwrap()
+    };
+    assert_eq!(run(json!("0644")), "a: \"0644\"\n");
+    assert_eq!(run(json!("-1_000")), "a: \"-1_000\"\n");
+    assert_eq!(run(json!("1.2.3")), "a: 1.2.3\n");
+    assert_eq!(
+        run(json!({"0X1F": ["quoted0z", "1_0", 5]})),
+        "a:\n  \"0X1F\":\n  - quoted0z\n  - \"1_0\"\n  - 5\n"
+    );
+}

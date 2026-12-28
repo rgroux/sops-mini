@@ -1860,6 +1860,7 @@ dependencies = [
  "getrandom 0.4.4",
  "proptest",
  "regex",
+ "serde",
  "serde_json",
  "sha2",
  "subtle",
@@ -1876,6 +1877,7 @@ dependencies = [
  "age",
  "lexopt",
  "regex",
+ "serde",
  "serde_json",
  "sops-mini",
  "toml_edit",
@@ -1888,6 +1890,7 @@ name = "sops-mini-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
+ "serde",
  "serde_json",
  "sops-mini",
  "toml_edit",

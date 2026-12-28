@@ -25,6 +25,7 @@ doc = false
 age.workspace = true
 lexopt.workspace = true
 regex.workspace = true
+serde.workspace = true
 # `set --json` values, and JSON documents of `set` / `unset` (keys kept in their order).
 serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
 sops-mini = { workspace = true, features = ["toml", "vault"] }

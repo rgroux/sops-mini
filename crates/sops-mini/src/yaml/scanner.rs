@@ -14,6 +14,7 @@ use yaml_serde::Value;
 
 use super::check;
 use super::document::{CommentNode, Document, ScalarNode, ScalarStyle};
+use super::number;
 use super::scalar::{self, BLANKS, syntax, unsupported};
 use crate::Error;
 use crate::format::value_type::ClearValue;
@@ -259,6 +260,11 @@ impl<'a> Scanner<'a> {
                 let Some((key, after_colon)) = key_at(line, column)? else {
                     return Err(syntax(line.number, "expected a key"));
                 };
+                let quoted = line.text[column..].starts_with(['"', '\'']);
+                if !quoted && self.document.non_string_key.is_none() && !scalar::is_string_key(&key)
+                {
+                    self.document.non_string_key = Some(line.number);
+                }
                 if key == "<<" {
                     return Err(unsupported("merge key `<<`", line.number));
                 }
@@ -295,12 +301,12 @@ impl<'a> Scanner<'a> {
         path: Vec<String>,
     ) -> Result<(), Error> {
         let text = line.text;
-        let number = line.number;
+        let line_number = line.number;
         let rest = &text[column..];
         match rest.as_bytes().first().copied().unwrap_or_default() {
             b'"' => {
                 let end = scalar::double_quoted_end(text, column).ok_or_else(|| {
-                    unsupported("multi-line or unterminated quoted string", number)
+                    unsupported("multi-line or unterminated quoted string", line_number)
                 })?;
                 self.quoted(
                     line,
@@ -312,7 +318,7 @@ impl<'a> Scanner<'a> {
             }
             b'\'' => {
                 let end = scalar::single_quoted_end(text, column).ok_or_else(|| {
-                    unsupported("multi-line or unterminated quoted string", number)
+                    unsupported("multi-line or unterminated quoted string", line_number)
                 })?;
                 self.quoted(
                     line,
@@ -329,27 +335,38 @@ impl<'a> Scanner<'a> {
                 match inner.find(close) {
                     Some(position) if inner[..position].trim_matches(BLANKS).is_empty() => {
                         if let Some(comment) =
-                            scalar::rest_of_line(text, column + position + 2, number)?
+                            scalar::rest_of_line(text, column + position + 2, line_number)?
                         {
                             self.trailing_comment(line, comment, &path);
                         }
                         self.note_path(&path);
                         Ok(())
                     }
-                    _ => Err(unsupported("non-empty flow collection", number)),
+                    _ => Err(unsupported("non-empty flow collection", line_number)),
                 }
             }
-            b'&' => Err(unsupported("anchor", number)),
-            b'*' => Err(unsupported("alias", number)),
-            b'!' => Err(unsupported("tag", number)),
+            b'&' => Err(unsupported("anchor", line_number)),
+            b'*' => Err(unsupported("alias", line_number)),
+            b'!' => Err(unsupported("tag", line_number)),
             b'?' if rest == "?" || rest.starts_with("? ") => {
-                Err(unsupported("complex key", number))
+                Err(unsupported("complex key", line_number))
             }
-            b'@' | b'`' | b'%' => Err(syntax(number, "reserved character at the start of a value")),
-            b'-' if is_dash(rest) => Err(syntax(number, "list item on the line of a key")),
+            b'@' | b'`' | b'%' => Err(syntax(
+                line_number,
+                "reserved character at the start of a value",
+            )),
+            b'-' if is_dash(rest) => Err(syntax(line_number, "list item on the line of a key")),
             _ => {
                 let token = scalar::plain_token(text, column);
-                let value = scalar::decode(&text[column..token.end], number)?;
+                let plain = &text[column..token.end];
+                let mut value = scalar::decode(plain, line_number)?;
+                let mut sops_number = false;
+                if matches!(value, Some(ClearValue::Str(_)))
+                    && let Some(read) = number::read(plain)
+                {
+                    value = Some(read);
+                    sops_number = true;
+                }
                 if let Some(comment) = token.comment {
                     self.trailing_comment(line, comment, &path);
                 }
@@ -361,6 +378,9 @@ impl<'a> Scanner<'a> {
                     path,
                     value,
                 );
+                if let Some(scalar) = self.document.scalars.last_mut() {
+                    scalar.sops_number = sops_number;
+                }
                 Ok(())
             }
         }
@@ -483,6 +503,7 @@ impl<'a> Scanner<'a> {
             style,
             owner_indent,
             value,
+            sops_number: false,
             line: line.number,
         });
     }

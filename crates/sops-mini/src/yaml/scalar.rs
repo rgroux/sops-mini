@@ -5,7 +5,7 @@
 
 use yaml_serde::Value;
 
-use super::number;
+use super::resolve;
 use crate::Error;
 use crate::format::Format;
 use crate::format::value_type::ClearValue;
@@ -94,7 +94,7 @@ pub(super) fn decode(token: &str, line_number: usize) -> Result<Option<ClearValu
 
 /// Whether a plain key is a string for sops, which accepts no other key.
 pub(super) fn is_string_key(key: &str) -> bool {
-    number::read(key).is_none() && matches!(yaml_serde::from_str(key), Ok(Value::String(_)))
+    resolve::read(key).is_none() && matches!(yaml_serde::from_str(key), Ok(Value::String(_)))
 }
 
 /// Decodes a block scalar: its header and content lines, re-read under a dummy key so that

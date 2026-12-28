@@ -23,6 +23,7 @@ use crate::yaml::metadata;
 use crate::yaml::rewrite::{self, Replacement};
 use crate::yaml::scalar::unsupported;
 use crate::yaml::scanner::{scan, without_bom};
+use crate::yaml::timestamp;
 use crate::{Error, Identities};
 
 /// YAML documents.
@@ -47,10 +48,9 @@ impl Backend for Yaml {
         };
         let (sops_mac, mut replacements) = open(Reading::Sops)?;
         let mut mac = verify_mac(sops_mac.clone(), &metadata, &data_key);
-        if mac == Err(Error::MacMismatch)
-            && document.scalars.iter().any(|scalar| scalar.sops_number)
+        if mac == Err(Error::MacMismatch) && document.scalars.iter().any(|scalar| scalar.sops_only)
         {
-            let (text_mac, text_replacements) = open(Reading::NumbersAsText)?;
+            let (text_mac, text_replacements) = open(Reading::AsText)?;
             verify_mac(text_mac, &metadata, &data_key)?;
             // The MAC that sops expects, if the file is written again.
             mac = Ok(sops_mac.finish());
@@ -158,12 +158,13 @@ impl Backend for Yaml {
     }
 }
 
-/// How the clear numbers that only sops takes for numbers (`0644`) enter the MAC.
+/// How the clear numbers and dates that `yaml_serde` takes for strings (`0644`, `2020-01-01`) enter the
+/// MAC.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reading {
     Sops,
     /// As their text: files written by sops-mini before 0.2.7.
-    NumbersAsText,
+    AsText,
 }
 
 /// Decrypts the values and the comments of a file: its MAC, and the replacements that make it clear.
@@ -182,7 +183,7 @@ fn open_values(
             continue;
         };
         let text;
-        let value = if scalar.sops_number && reading == Reading::NumbersAsText {
+        let value = if scalar.sops_only && reading == Reading::AsText {
             text = ClearValue::Str(source[scalar.span.clone()].to_owned());
             &text
         } else {
@@ -193,6 +194,12 @@ fn open_values(
             Opened::Unchanged => {}
             Opened::Decrypted(ClearValue::Datetime(_)) => {
                 return Err(corrupted(path, "datetime type in a YAML file"));
+            }
+            // Written without quotes: only the text of a date may be.
+            Opened::Decrypted(ClearValue::Time(ref text))
+                if timestamp::read(text).as_ref() != Some(text) =>
+            {
+                return Err(corrupted(path, "decrypted text is not a date"));
             }
             Opened::Decrypted(clear) => {
                 // A comment after the value must stay on the value's line.

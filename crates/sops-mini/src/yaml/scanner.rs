@@ -14,7 +14,7 @@ use yaml_serde::Value;
 
 use super::check;
 use super::document::{CommentNode, Document, ScalarNode, ScalarStyle};
-use super::number;
+use super::resolve;
 use super::scalar::{self, BLANKS, syntax, unsupported};
 use crate::Error;
 use crate::format::value_type::ClearValue;
@@ -360,12 +360,12 @@ impl<'a> Scanner<'a> {
                 let token = scalar::plain_token(text, column);
                 let plain = &text[column..token.end];
                 let mut value = scalar::decode(plain, line_number)?;
-                let mut sops_number = false;
+                let mut sops_only = false;
                 if matches!(value, Some(ClearValue::Str(_)))
-                    && let Some(read) = number::read(plain)
+                    && let Some(read) = resolve::read(plain)
                 {
                     value = Some(read);
-                    sops_number = true;
+                    sops_only = true;
                 }
                 if let Some(comment) = token.comment {
                     self.trailing_comment(line, comment, &path);
@@ -379,7 +379,7 @@ impl<'a> Scanner<'a> {
                     value,
                 );
                 if let Some(scalar) = self.document.scalars.last_mut() {
-                    scalar.sops_number = sops_number;
+                    scalar.sops_only = sops_only;
                 }
                 Ok(())
             }
@@ -503,7 +503,7 @@ impl<'a> Scanner<'a> {
             style,
             owner_indent,
             value,
-            sops_number: false,
+            sops_only: false,
             line: line.number,
         });
     }

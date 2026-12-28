@@ -7,6 +7,8 @@ mod comments;
 pub(crate) mod document;
 pub(crate) mod metadata;
 mod number;
+mod resolve;
 pub(crate) mod rewrite;
 mod scalar;
 pub(crate) mod scanner;
+mod timestamp;

@@ -6,7 +6,7 @@ use std::ops::Range;
 use yaml_serde::Value;
 use zeroize::Zeroizing;
 
-use super::number;
+use super::resolve;
 use super::scanner::UNICODE_BREAKS;
 use crate::format::value_type::{ClearValue, format_float};
 
@@ -64,6 +64,8 @@ pub(crate) fn render_value(
         ClearValue::Int(number) => number.to_string(),
         ClearValue::Float(number) => render_float(*number),
         ClearValue::Bool(flag) => flag.to_string(),
+        // Plain, as sops writes it: between quotes, it would be a string.
+        ClearValue::Time(text) => text.clone(),
         // Only TOML files use this type; refused before rendering by the YAML decryption.
         ClearValue::Datetime(text) => double_quoted(text),
     })
@@ -90,8 +92,8 @@ fn render_string(text: &str, owner_indent: usize) -> String {
     let rendered =
         Zeroizing::new(yaml_serde::to_string(&Value::String(text.to_owned())).unwrap_or_default());
     let rendered = rendered.strip_suffix('\n').unwrap_or(&rendered);
-    // Quoted: without quotes, sops would read a number (`0644`).
-    if number::read(rendered).is_some() {
+    // Quoted: without quotes, sops would read a number (`0644`) or a date (`2020-01-01`).
+    if resolve::read(rendered).is_some() {
         return double_quoted(text);
     }
     if !rendered.is_empty() && !rendered.contains('\n') {

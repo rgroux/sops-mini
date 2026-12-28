@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use sops_mini::Identities;
 
 /// Names of the encrypted reference files that age keys open (without `.enc.yaml`), in order.
-pub(crate) const CASES: [&str; 22] = [
+pub(crate) const CASES: [&str; 23] = [
     "01-flat",
     "02-nested",
     "03-lists",
@@ -30,6 +30,7 @@ pub(crate) const CASES: [&str; 22] = [
     "21-unencrypted-regex",
     "22-encrypted-regex-subtree",
     "23-mac-only-encrypted",
+    "24-dates",
 ];
 
 fn tests_dir() -> PathBuf {

@@ -8,15 +8,19 @@ written by `sops` 3.13.3 with `age` 1.4.0.
 ### Encrypted values
 - Form: `ENC[AES256_GCM,data:<b64>,iv:<b64>,tag:<b64>,type:<type>]`, standard base64 with padding.
 - IV: **32 bytes**; tag: 16 bytes; `data` has the length of the clear text.
-- Types written: `str`, `int`, `float`, `bool`, `comment`.
+- Types written: `str`, `int`, `float`, `bool`, `time` (YAML), `comment`.
 
-### Clear text of numbers before encryption
+### Clear text of values before encryption
 - Integers: decimal (`9007199254740993` kept exactly).
 - Floats: Go `strconv.FormatFloat(f, 'f', -1, 64)`, never an exponent: `1.0` → `1`, `1e10` →
   `10000000000`, `1.5e-7` → `0.00000015`, `1.7976931348623157e308` → 309 digits.
 - YAML numbers are those of Go `yaml.v3`: underscores are removed, a leading `0` means octal (`0644` is
   420), `0x`, `0o` and `0b` prefixes are read in both cases, and digits that are not octal give a float
   (`0864` is 864). `yaml_serde` takes them for strings: sops-mini reads them itself.
+- YAML dates and times are those of Go `yaml.v3`: `2020-1-2`, `2020-1-2 3:4:5.6` (UTC) and
+  `2020-1-2T3:4:5.6` with `Z` or an offset. Their type is `time` and their text is RFC 3339
+  (`2020-01-02T00:00:00Z`), which is also what `sops decrypt` writes. One left in clear keeps its text in the
+  file, and enters the MAC in RFC 3339. Any other form (`2020-01-02T03:04`), or a date between quotes, is a string.
 - Booleans: `True` / `False`, capitalized (inherited from the first, Python, version of sops), in the
   encrypted text and in the MAC input. Found by the interoperability test: `true` decrypts, but gives a
   MAC that sops does not accept.
@@ -29,8 +33,6 @@ written by `sops` 3.13.3 with `age` 1.4.0.
 - JSON: a key written twice in an object is kept twice, each value encrypted and in the MAC.
 
 ### Known differences
-- A YAML date (`2020-01-01`) has the type `time` for `sops`, which writes it back as
-  `2020-01-01T00:00:00Z`. It is a string for sops-mini, which does not read the type `time`.
 - Integers above 64 signed bits are refused by `sops`; sops-mini accepts them up to 64 unsigned bits.
 
 ### Values that are not encrypted

@@ -86,10 +86,13 @@ fn scanner_agrees_with_yaml_serde_on_every_reference_file() {
             .scalars
             .iter()
             .filter_map(|scalar| {
-                scalar
-                    .value
-                    .clone()
-                    .map(|value| (additional_data(&scalar.path), value))
+                let value = if scalar.sops_only {
+                    // A date: a string for `yaml_serde`.
+                    ClearValue::Str(source[scalar.span.clone()].to_owned())
+                } else {
+                    scalar.value.clone()?
+                };
+                Some((additional_data(&scalar.path), value))
             })
             .collect();
         let mut expected = Vec::new();

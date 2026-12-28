@@ -1,0 +1,14 @@
+# crates/sops-mini/tests/sops_reference/clear/24-dates.yaml
+date: 2020-01-02
+short_date: 2020-1-2
+date_time: 2020-01-02 03:04:05
+utc: 2020-01-02T03:04:05Z
+offset: 2020-01-02T03:04:05.250+02:00
+list:
+  - 2020-02-29
+  - 2021-02-29
+not_a_time: 2020-01-02T03:04
+string: "2020-01-02"
+date_unencrypted: 2020-01-02
+short_date_unencrypted: 2020-1-2
+string_unencrypted: "2020-01-02"

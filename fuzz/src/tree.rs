@@ -6,7 +6,7 @@ use toml_edit::{DocumentMut, Item, TableLike, Value as Toml};
 use yaml_serde::Value as Yaml;
 
 use crate::format::json_node;
-use crate::format::number;
+use crate::format::resolve;
 use crate::format::value_type::ClearValue;
 
 /// A parsed document, or a part of it.
@@ -53,23 +53,26 @@ impl Node {
         }
     }
 
-    /// The same YAML document with the numbers of sops (`0644`), strings for the parser. A quoted string
+    /// The same YAML document with the numbers and dates of sops (`0644`, `2020-01-01`), strings for the parser. A quoted string
     /// changes too: the parser does not tell the difference.
-    pub(crate) fn numbers_of_sops(&self) -> Self {
+    pub(crate) fn scalars_of_sops(&self) -> Self {
         match self {
             Self::Null => Self::Null,
-            Self::Scalar(found) => match (found.kind, number::read(&found.text)) {
+            Self::Scalar(found) => match (found.kind, resolve::read(&found.text)) {
                 (Kind::Text, Some(ClearValue::Int(integer))) => {
                     scalar(Kind::Integer, integer.to_string())
                 }
                 (Kind::Text, Some(ClearValue::Float(number))) => float(number),
+                (Kind::Text, Some(ClearValue::Time(ref text))) => {
+                    scalar(Kind::Datetime, text.as_str())
+                }
                 _ => Self::Scalar(found.clone()),
             },
-            Self::List(items) => Self::List(items.iter().map(Self::numbers_of_sops).collect()),
+            Self::List(items) => Self::List(items.iter().map(Self::scalars_of_sops).collect()),
             Self::Map(entries) => Self::Map(
                 entries
                     .iter()
-                    .map(|(key, node)| (key.clone(), node.numbers_of_sops()))
+                    .map(|(key, node)| (key.clone(), node.scalars_of_sops()))
                     .collect(),
             ),
         }

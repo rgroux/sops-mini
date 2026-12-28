@@ -30,6 +30,7 @@ fn interop_with_sops() {
         ("age-classic-1", "07-multiline"),
         ("age-classic-1", "08-comments"),
         ("age-classic-1", "09-unencrypted-suffix"),
+        ("age-classic-1", "24-dates"),
         ("age-pq-1", "03-lists"),
         ("age-pq-1", "04-types"),
     ] {
@@ -49,7 +50,13 @@ fn interop_with_sops() {
 
         // sops reads a file written by sops-mini.
         let by_sops = run_sops(&sops_bin, key, &["decrypt", file_arg]);
-        assert_same_document(&by_sops, &clear, input);
+        let expected = if input == "24-dates" {
+            // Not the text of the clear file: dates come back in RFC 3339.
+            reference(&format!("decrypted/{input}.yaml"))
+        } else {
+            clear
+        };
+        assert_same_document(&by_sops, &expected, input);
 
         // sops edits it; sops-mini reads the edited file.
         run_sops(

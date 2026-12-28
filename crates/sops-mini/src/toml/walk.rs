@@ -88,6 +88,7 @@ pub(super) fn from_clear(clear: &ClearValue, path: &[String]) -> Result<Value, E
             .map_err(|_| corrupted(path, "integer out of the TOML range"))?,
         ClearValue::Float(number) => Value::from(*number),
         ClearValue::Bool(flag) => Value::from(*flag),
+        ClearValue::Time(_) => return Err(corrupted(path, "time type in a TOML file")),
         ClearValue::Datetime(text) => text
             .parse::<toml_edit::Datetime>()
             .map(Value::from)

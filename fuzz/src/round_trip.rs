@@ -101,7 +101,7 @@ fn assert_same_values(original: &Node, decrypted: &str, format: Format) {
     let found = Node::parse(decrypted, format)
         .unwrap_or_else(|| panic!("the decrypted text is not valid {format}:\n{decrypted}"));
     let same = if format == Format::Yaml {
-        found.numbers_of_sops() == original.numbers_of_sops()
+        found.scalars_of_sops() == original.scalars_of_sops()
     } else {
         found == *original
     };

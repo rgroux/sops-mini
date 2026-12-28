@@ -17,14 +17,19 @@ Aligned with sops 3.13.3:
   `sops` refused a file where one was left in clear (MAC mismatch). An encrypted `0644` is therefore
   decrypted as `420`, like with `sops`: write codes such as `01234` between quotes. Files written by
   earlier versions still open.
-- YAML: a key that is not a string (`8080:`, `true:`) is refused when encrypting, as by `sops`, which
+- YAML: dates and times (`2020-01-02`, `2020-01-02T03:04:05+02:00`) have the type `time` of `sops`. Without
+  it, a file of `sops` with an encrypted date could not be opened, and `sops` refused a file where one was
+  left in clear (MAC mismatch). An encrypted `2020-01-02` is therefore decrypted as
+  `2020-01-02T00:00:00Z`, like with `sops`: write it between quotes to keep its text. sops-mini 0.2.6
+  and earlier cannot open a file with such an encrypted date. Files written by earlier versions still open.
+- YAML: a key that is not a string (`8080:`, `true:`, `2020-01-02:`) is refused when encrypting, as by `sops`, which
   could not open such a file: write it between quotes. Files that already have one still open.
 - JSON: a key written twice in an object is kept twice. Only its last value was kept, and a file of `sops`
   with such a key was refused (MAC mismatch). `set` and `unset` refuse these documents.
 
 ### Fixed
 
-- YAML: a decrypted string that looks like such a number is written between quotes, also by `set`.
+- YAML: a decrypted string that looks like such a number or date is written between quotes, also by `set`.
 
 Problems found by fuzzing (`cargo xtask fuzz`, new):
 

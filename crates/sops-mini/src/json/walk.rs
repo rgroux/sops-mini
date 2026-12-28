@@ -63,7 +63,8 @@ pub(super) fn to_clear(value: &Value) -> Option<ClearValue> {
 /// JSON scalar for a clear value.
 pub(super) fn from_clear(clear: &ClearValue, path: &[String]) -> Result<Value, Error> {
     Ok(match clear {
-        ClearValue::Str(text) => Value::String(text.clone()),
+        // A date comes from a YAML file that sops wrote as JSON; sops gives its text too.
+        ClearValue::Str(text) | ClearValue::Time(text) => Value::String(text.clone()),
         ClearValue::Bool(flag) => Value::Bool(*flag),
         ClearValue::Int(integer) => i64::try_from(*integer)
             .map(Value::from)

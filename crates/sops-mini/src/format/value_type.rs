@@ -17,6 +17,8 @@ pub(crate) enum ValueType {
     Float,
     Bool,
     Comment,
+    /// YAML date or time.
+    Time,
     /// TOML date or time: a sops-mini extension (TOML files are not read by sops).
     Datetime,
 }
@@ -30,6 +32,7 @@ impl ValueType {
             Self::Float => "float",
             Self::Bool => "bool",
             Self::Comment => "comment",
+            Self::Time => "time",
             Self::Datetime => "datetime",
         }
     }
@@ -42,6 +45,7 @@ impl ValueType {
             "float" => Some(Self::Float),
             "bool" => Some(Self::Bool),
             "comment" => Some(Self::Comment),
+            "time" => Some(Self::Time),
             "datetime" => Some(Self::Datetime),
             _ => None,
         }
@@ -57,6 +61,8 @@ pub(crate) enum ClearValue {
     Int(i128),
     Float(f64),
     Bool(bool),
+    /// YAML date or time, as sops writes it (RFC 3339).
+    Time(String),
     /// TOML date or time, as its TOML text (sops-mini extension).
     Datetime(String),
 }
@@ -69,6 +75,7 @@ impl ClearValue {
             Self::Int(_) => ValueType::Int,
             Self::Float(_) => ValueType::Float,
             Self::Bool(_) => ValueType::Bool,
+            Self::Time(_) => ValueType::Time,
             Self::Datetime(_) => ValueType::Datetime,
         }
     }
@@ -76,7 +83,7 @@ impl ClearValue {
     /// Text encrypted by sops for this value, also hashed into the MAC.
     pub(crate) fn to_plaintext(&self) -> Zeroizing<Vec<u8>> {
         let text = match self {
-            Self::Str(text) | Self::Datetime(text) => text.clone(),
+            Self::Str(text) | Self::Time(text) | Self::Datetime(text) => text.clone(),
             Self::Int(number) => number.to_string(),
             Self::Float(number) => format_float(*number),
             // sops writes booleans capitalized (inherited from its first, Python, version), both in
@@ -107,6 +114,7 @@ impl ClearValue {
             ValueType::Bool => parse_go_bool(text)
                 .map(Self::Bool)
                 .ok_or("decrypted text is not a boolean"),
+            ValueType::Time => Ok(Self::Time(text.to_owned())),
             ValueType::Datetime => Ok(Self::Datetime(text.to_owned())),
         }
     }
@@ -114,7 +122,7 @@ impl ClearValue {
 
 impl Drop for ClearValue {
     fn drop(&mut self) {
-        if let Self::Str(text) | Self::Datetime(text) = self {
+        if let Self::Str(text) | Self::Time(text) | Self::Datetime(text) = self {
             text.zeroize();
         }
     }

@@ -251,10 +251,20 @@ fn strings_that_sops_reads_as_numbers_are_quoted() {
         apply("a: 1\n", &path, &Change::Set(value)).unwrap()
     };
     assert_eq!(run(json!("0644")), "a: \"0644\"\n");
+    assert_eq!(run(json!("2020-01-01")), "a: \"2020-01-01\"\n");
+    assert_eq!(run(json!("2020-1-1 1:2:3,5")), "a: \"2020-1-1 1:2:3,5\"\n");
     assert_eq!(run(json!("-1_000")), "a: \"-1_000\"\n");
     assert_eq!(run(json!("1.2.3")), "a: 1.2.3\n");
     assert_eq!(
         run(json!({"0X1F": ["quoted0z", "1_0", 5]})),
         "a:\n  \"0X1F\":\n  - quoted0z\n  - \"1_0\"\n  - 5\n"
     );
+}
+
+/// Found by fuzzing: the mark hid the indentation of the lines after the first.
+#[test]
+fn the_byte_order_mark_is_not_part_of_the_document() {
+    let path = KeyPath::parse("b").unwrap();
+    let edited = apply("\u{feff}a: 1\n", &path, &Change::Set(serde_json::json!(2))).unwrap();
+    assert_eq!(edited, "a: 1\nb: 2\n");
 }

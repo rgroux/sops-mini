@@ -68,7 +68,7 @@ fn authenticated_contents(input: &str) -> Vec<Vec<u8>> {
             let document = Node::parse(&clear, format)
                 .unwrap_or_else(|| panic!("the decrypted text is not {format}:\n{clear}"));
             let document = if format == Format::Yaml {
-                document.numbers_of_sops()
+                document.scalars_of_sops()
             } else {
                 document
             };

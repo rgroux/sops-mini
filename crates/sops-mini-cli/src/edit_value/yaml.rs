@@ -13,6 +13,8 @@ use super::{Change, not_a_list, not_a_map, not_found};
 use crate::key_path::{KeyPath, Step};
 
 pub(super) fn apply(clear: &str, path: &KeyPath, change: &Change) -> Result<String, String> {
+    // The byte order mark is not written back, like by `encrypt`: it would shift the first line.
+    let clear = clear.strip_prefix('\u{feff}').unwrap_or(clear);
     let mut text = clear.to_owned();
     if !text.is_empty() && !text.ends_with('\n') {
         text.push('\n');
@@ -460,8 +462,8 @@ fn render(value: &serde_json::Value, column: usize) -> Result<String, String> {
     Ok(result)
 }
 
-/// Strings that sops would read as numbers without quotes (`0644`, `1_000`): `yaml_serde` does not
-/// quote them all. They are replaced by markers, then by their quoted text once the YAML is written.
+/// Strings that sops would read as numbers or dates without quotes (`0644`, `1_000`, `2020-01-01`):
+/// `yaml_serde` does not quote them all. They are replaced by markers, then by their quoted text once the YAML is written.
 struct Quoted {
     /// A word that the value does not contain.
     marker: String,
@@ -487,14 +489,20 @@ impl Quoted {
     }
 
     fn take(&mut self, text: &mut String) {
-        // Wider than the numbers of sops: quotes never change a string.
+        // Wider than the numbers and dates of sops: quotes never change a string.
         let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
         let number = (digits.starts_with('0') || digits.contains('_'))
             && digits.starts_with(|first: char| first.is_ascii_digit() || first == '_')
             && digits
                 .bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || b"_.+-".contains(&byte));
-        if number {
+        let date = text.len() > 4
+            && text.bytes().take(4).all(|byte| byte.is_ascii_digit())
+            && text[4..].starts_with('-')
+            && text
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || b"-+:.,Tt Z".contains(&byte));
+        if number || date {
             let marker = self.marker(self.texts.len());
             self.texts.push(std::mem::replace(text, marker));
         }

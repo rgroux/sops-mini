@@ -38,6 +38,7 @@ files disagree, these files win.
 | 21-unencrypted-regex | 19 | classic-1 | `unencrypted_regex: ^(host\|port\|url)$` (sops encrypts comments) |
 | 22-encrypted-regex-subtree | 19 | classic-1 | `encrypted_regex: db`, unanchored: whole subtrees |
 | 23-mac-only-encrypted | 19 | classic-1 | `encrypted_regex` with `mac_only_encrypted` (from a creation rule) |
+| 24-dates | 24 | classic-1 | dates and times (`type:time`, written back in RFC 3339), encrypted and in clear |
 | json-01-types | json-01 | classic-1 | every JSON type, `null`, empty string, escapes, Go float output, `_unencrypted` |
 | json-02-nested | json-02 | classic-1 | nested objects and arrays, empty object and array |
 | json-03-empty | json-03 | classic-1 | empty object |

@@ -8,7 +8,7 @@
 use yaml_serde::Value;
 
 use super::document::{Document, ScalarNode};
-use super::number;
+use super::resolve;
 use super::scalar::{from_value, unsupported};
 use crate::Error;
 
@@ -69,7 +69,7 @@ fn same_path(found: &[String], parsed: &[&Value]) -> bool {
 
 fn same_scalar(found: &ScalarNode, parsed: &Value) -> Result<bool, Error> {
     let parsed = match parsed.as_str() {
-        Some(text) if found.sops_number => number::read(text),
+        Some(text) if found.sops_only => resolve::read(text),
         _ => from_value(parsed.clone(), found.line)?,
     };
     // By type and text: `.nan` is not equal to itself.

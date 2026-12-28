@@ -81,6 +81,7 @@ fn type_names_round_trip() {
         ValueType::Float,
         ValueType::Bool,
         ValueType::Comment,
+        ValueType::Time,
         ValueType::Datetime,
     ] {
         assert_eq!(ValueType::from_name(value_type.name()), Some(value_type));

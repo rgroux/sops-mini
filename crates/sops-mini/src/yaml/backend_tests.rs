@@ -1,8 +1,9 @@
 //! Unit tests of the YAML backend. Whole files are covered by the end-to-end tests.
 
 use super::{Yaml, data_scalars};
+use crate::format::value_type::ValueType;
 use crate::test_support::{
-    decrypt_text, encrypt_text, identity, recipient, reencrypt_text, reference,
+    decrypt_text, encrypt_text, identity, recipient, reencrypt_text, reference, seal_with_key_of,
 };
 use crate::yaml::scanner::scan;
 use crate::{Error, Identities, Recipients};
@@ -233,9 +234,52 @@ fn a_file_of_an_earlier_version_still_opens() {
     assert_eq!(decrypt_yaml(&modified).unwrap_err(), Error::MacMismatch);
 }
 
+/// Also from 0.2.6: the dates are strings.
+#[test]
+fn dates_of_an_earlier_version_still_open() {
+    const FILE: &str = include_str!("../../tests/sops_mini_0_2_6/dates.enc.yaml");
+    let clear = "day_unencrypted: 2020-01-02\nmode_unencrypted: 0644\nday: \"2020-01-02\"\n";
+    assert_eq!(decrypt_yaml(FILE).unwrap(), clear);
+    let modified = FILE.replace("day_unencrypted: 2020-01-02", "day_unencrypted: 2020-01-03");
+    assert_eq!(decrypt_yaml(&modified).unwrap_err(), Error::MacMismatch);
+}
+
+#[test]
+fn dates_are_those_of_sops() {
+    let clear = "day: 2020-1-2\ntext: \"2020-01-02\"\nnone: 2021-02-29\n";
+    let file = encrypt_yaml(clear).unwrap();
+    assert_eq!(file.matches("type:time]").count(), 1, "{file}");
+    assert_eq!(
+        decrypt_yaml(&file).unwrap(),
+        "day: 2020-01-02T00:00:00Z\ntext: \"2020-01-02\"\nnone: 2021-02-29\n"
+    );
+    // Left in clear: kept as written.
+    let clear = "day_unencrypted: 2020-1-2\n";
+    assert_eq!(decrypt_yaml(&encrypt_yaml(clear).unwrap()).unwrap(), clear);
+}
+
+/// It would be written without quotes.
+#[test]
+fn a_time_that_is_not_a_date_is_refused() {
+    let file = encrypt_yaml("day: 2020-01-02\n").unwrap();
+    for text in ["x\nadded: 1", "2020-1-2"] {
+        let sealed =
+            seal_with_key_of::<Yaml>(&file, &key(), text.as_bytes(), "day:", ValueType::Time);
+        let line = file.lines().next().unwrap();
+        let error = decrypt_yaml(&file.replacen(line, &format!("day: {sealed}"), 1)).unwrap_err();
+        assert_eq!(
+            error,
+            Error::Corrupted {
+                path: "day".to_owned(),
+                reason: "decrypted text is not a date".to_owned()
+            }
+        );
+    }
+}
+
 #[test]
 fn a_key_that_is_not_a_string_is_refused() {
-    for key in ["8080", "true", "~", "1.5", "010", "1_000"] {
+    for key in ["8080", "true", "~", "1.5", "010", "1_000", "2020-01-02"] {
         assert_eq!(
             encrypt_yaml(&format!("a:\n  - {key}: x\n"))
                 .unwrap_err()

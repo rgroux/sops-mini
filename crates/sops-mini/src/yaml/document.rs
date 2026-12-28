@@ -45,9 +45,9 @@ pub(crate) struct ScalarNode {
     pub(crate) owner_indent: usize,
     /// Decoded value; `None` for an explicit null (`null`, `~`).
     pub(crate) value: Option<ClearValue>,
-    /// The value is a number for sops only (`0644`, see `number.rs`); sops-mini read it as a string
-    /// before 0.2.7.
-    pub(crate) sops_number: bool,
+    /// The value is a number or a date for sops only (`0644`, `2020-01-01`, see `resolve.rs`);
+    /// sops-mini read it as a string before 0.2.7.
+    pub(crate) sops_only: bool,
     /// 1-based line, for error messages.
     pub(crate) line: usize,
 }

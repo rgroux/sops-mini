@@ -47,6 +47,8 @@ of the older versions: change the secrets themselves if they must not know them.
   are kept; new files are created readable by their owner only.
 - `edit` writes the clear content in a directory readable by its owner only (`0700` on Unix),
   overwrites it with zeros and removes it after the editor exits.
+- `keygen` writes the secret key only to the key file, whose permissions are set to `0600` first; it
+  prints the public key only.
 - Keys are read from the same places as sops; they are never printed.
 
 ## Security review

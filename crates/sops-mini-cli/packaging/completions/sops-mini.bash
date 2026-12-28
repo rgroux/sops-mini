@@ -3,8 +3,8 @@ _sops_mini() {
     local cur prev
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    local commands="decrypt edit encrypt recipients set unset updatekeys"
-    local options="--add-age --add-vault-transit --age --allow-mixed-pq --config --encrypted-regex --help --in-place --input-type --json --key --output-type --quiet --rm-age --rm-vault-transit --unencrypted-regex --value --value-stdin --vault-transit --version --yes -h -i -q -V -y"
+    local commands="decrypt edit encrypt keygen recipients set unset updatekeys"
+    local options="--add-age --add-vault-transit --age --allow-mixed-pq --classic --config --encrypted-regex --help --in-place --input-type --json --key --output-type --quiet --rm-age --rm-vault-transit --unencrypted-regex --value --value-stdin --vault-transit --version --yes -h -i -q -V -y"
     case "$prev" in
         --input-type|--output-type)
             mapfile -t COMPREPLY < <(compgen -W "yaml json toml binary" -- "$cur")
@@ -22,7 +22,7 @@ _sops_mini() {
     local word
     for word in "${COMP_WORDS[@]:1:COMP_CWORD-1}"; do
         case "$word" in
-            decrypt|edit|encrypt|recipients|set|unset|updatekeys)
+            decrypt|edit|encrypt|keygen|recipients|set|unset|updatekeys)
                 mapfile -t COMPREPLY < <(compgen -f -- "$cur")
                 return ;;
         esac

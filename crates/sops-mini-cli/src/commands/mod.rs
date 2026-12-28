@@ -5,6 +5,7 @@ mod decrypt;
 mod edit;
 mod encrypt;
 mod files;
+mod keygen;
 mod recipients;
 mod set;
 mod settings;
@@ -25,6 +26,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<(), CliError> {
         CommandName::Encrypt => encrypt::run(arguments),
         CommandName::Decrypt => decrypt::run(arguments),
         CommandName::Edit => edit::run(arguments),
+        CommandName::Keygen => keygen::run(arguments),
         CommandName::UpdateKeys => updatekeys::run(arguments),
         CommandName::Recipients => recipients::run(arguments),
         CommandName::Set | CommandName::Unset => set::run(arguments),

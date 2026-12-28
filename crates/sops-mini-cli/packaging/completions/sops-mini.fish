@@ -1,9 +1,10 @@
 # fish completion for sops-mini
-set -l commands decrypt edit encrypt recipients set unset updatekeys
+set -l commands decrypt edit encrypt keygen recipients set unset updatekeys
 complete -c sops-mini -f
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a decrypt -d 'Decrypt a file'
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a edit -d 'Edit a file in $SOPS_EDITOR / $EDITOR'
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a encrypt -d 'Encrypt a clear file'
+complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a keygen -d 'Create an age key, added to your key file'
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a recipients -d 'List the recipients of a file'
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a set -d 'Set one value of a file, in place'
 complete -c sops-mini -n "not __fish_seen_subcommand_from $commands" -a unset -d 'Remove one value of a file, in place'
@@ -13,6 +14,7 @@ complete -c sops-mini -l add-age -x -d 'Add age recipients to the file (updateke
 complete -c sops-mini -l add-vault-transit -x -d 'Add OpenBao / Vault Transit keys to the file (updatekeys)'
 complete -c sops-mini -l age -x -d 'age recipients, comma-separated'
 complete -c sops-mini -l allow-mixed-pq -d 'Allow post-quantum and classic age recipients in one file'
+complete -c sops-mini -l classic -d 'keygen: a classic key instead of a post-quantum one'
 complete -c sops-mini -l config -r -F -d '.sops.yaml to use'
 complete -c sops-mini -l encrypted-regex -x -d 'New files: encrypt only the values with a key matching REGEX'
 complete -c sops-mini -s h -l help -d 'Show the help'

@@ -54,6 +54,9 @@ mod cli_errors;
 #[path = "e2e/cli_key_lookup.rs"]
 mod cli_key_lookup;
 
+#[path = "e2e/cli_keygen.rs"]
+mod cli_keygen;
+
 #[path = "e2e/cli_options.rs"]
 mod cli_options;
 

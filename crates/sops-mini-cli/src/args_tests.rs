@@ -84,6 +84,23 @@ fn errors() {
     assert!(run(&["decrypt", "a", "b"]).is_err());
 }
 
+/// `keygen` is the only command whose file may be left out.
+#[test]
+fn keygen_file_is_optional() {
+    for (arguments, file, classic) in [
+        (&["keygen"][..], "", false),
+        (&["keygen", "--classic", "k.txt"], "k.txt", true),
+    ] {
+        let Ok(Parsed::Run(arguments)) = run(arguments) else {
+            panic!("not parsed");
+        };
+        assert_eq!(arguments.command, CommandName::Keygen);
+        assert_eq!(arguments.file.to_str(), Some(file));
+        assert_eq!(arguments.classic, classic);
+    }
+    assert!(run(&["keygen", "a", "b"]).is_err());
+}
+
 #[test]
 fn encryption_rules_for_new_files() {
     let Ok(Parsed::Run(arguments)) = run(&["encrypt", "--encrypted-regex", "^password$", "s.yaml"])
@@ -145,10 +162,11 @@ fn help_names(text: &str, title: &str) -> Vec<String> {
         .collect()
 }
 
-const COMMANDS: [CommandName; 7] = [
+const COMMANDS: [CommandName; 8] = [
     CommandName::Decrypt,
     CommandName::Edit,
     CommandName::Encrypt,
+    CommandName::Keygen,
     CommandName::Recipients,
     CommandName::Set,
     CommandName::Unset,
@@ -225,6 +243,7 @@ fn command_helps_follow_the_parser() {
             let value = if matches!(
                 option.as_str(),
                 "--allow-mixed-pq"
+                    | "--classic"
                     | "--in-place"
                     | "--json"
                     | "--quiet"

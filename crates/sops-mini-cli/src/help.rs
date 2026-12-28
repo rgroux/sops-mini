@@ -10,6 +10,7 @@ Transit keys. TOML files are also supported (sops-mini extension, not readable b
 whose name is not .yaml, .yml, .json, .toml, .env or .ini are binary files.
 
 Usage: sops-mini <COMMAND> [OPTIONS] <FILE>
+       sops-mini keygen [OPTIONS] [FILE]
        sops-mini help <COMMAND>
 Without arguments, sops-mini shows this help.
 
@@ -17,6 +18,7 @@ Commands:
   decrypt     Decrypt a file
   edit        Edit a file in $SOPS_EDITOR / $EDITOR (creates it if missing)
   encrypt     Encrypt a clear file
+  keygen      Create an age key, added to your key file
   recipients  List the recipients of a file
   set         Set one value of a file, in place
   unset       Remove one value of a file, in place
@@ -28,6 +30,7 @@ Options (each command takes only its own: see `sops-mini <COMMAND> --help`):
                            updatekeys: add OpenBao / Vault Transit keys to those of the file
       --age <KEYS>         encrypt, edit, updatekeys: age recipients, comma-separated
       --allow-mixed-pq     encrypt, edit, updatekeys: allow post-quantum and classic age recipients
+      --classic            keygen: a classic key (age1…) instead of a post-quantum one
       --config <FILE>      encrypt, edit, updatekeys: .sops.yaml to use (default: searched upwards)
       --encrypted-regex <REGEX>
                            encrypt, edit: encrypt only the values with a key matching REGEX
@@ -133,6 +136,30 @@ Examples:
   SOPS_EDITOR='code --wait' sops-mini edit new.yaml
 ";
 
+const KEYGEN: &str = "\
+sops-mini keygen: create an age key (post-quantum, like age-keygen) and add it at the end of a key file.
+The public key, to give to those who encrypt for you, is shown on standard output.
+
+Usage: sops-mini keygen [OPTIONS] [FILE]
+
+Options:
+      --classic            Create a classic key (X25519, age1…) instead of a post-quantum one
+  -h, --help               Show this help
+  -q, --quiet              Show only the public key (errors are still shown)
+
+FILE is the key file: by default sops/age/keys.txt in the user configuration directory
+(~/.config on Linux), which the other commands read. It is created if missing. The keys it already
+holds are kept, and the first one stays the default recipient of new files. Its permissions are set
+to 0600 if needed, with a warning. A file with anything but age keys and comments is refused.
+
+A file cannot mix post-quantum and classic recipients (see --allow-mixed-pq): use --classic if the
+other recipients have classic keys.
+
+Examples:
+  sops-mini keygen
+  sops-mini keygen --classic my-keys.txt
+";
+
 const UPDATEKEYS: &str = "\
 sops-mini updatekeys: set the recipients of files from .sops.yaml (or --age / --vault-transit), or add
 and remove some (--add-*, --rm-*), after showing the change and asking for confirmation.
@@ -234,6 +261,7 @@ pub(crate) fn of(command: CommandName) -> &'static str {
         CommandName::Encrypt => ENCRYPT,
         CommandName::Decrypt => DECRYPT,
         CommandName::Edit => EDIT,
+        CommandName::Keygen => KEYGEN,
         CommandName::UpdateKeys => UPDATEKEYS,
         CommandName::Recipients => RECIPIENTS,
         CommandName::Set => SET,

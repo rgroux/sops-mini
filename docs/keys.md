@@ -22,7 +22,7 @@ sequenceDiagram
 
     rect rgba(59, 130, 246, 0.18)
     Note over Owner,Key: 1. Key setup (once per recipient)
-    Owner->>Key: age-keygen -o ~/.config/sops/age/keys.txt
+    Owner->>Key: sops-mini keygen --classic (adds to ~/.config/sops/age/keys.txt)
     Note over Key: private key AGE-SECRET-KEY-1...<br/>long-lived secret, kept on the machine
     Owner-->>User: share the public key age1...
     end

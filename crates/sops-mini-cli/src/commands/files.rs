@@ -108,15 +108,15 @@ fn create_exclusive(path: &Path, name: &str) -> io::Result<(PathBuf, fs::File)> 
     ))
 }
 
-/// Makes a new file readable by its owner only.
+/// Makes a file readable and writable by its owner only.
 #[cfg(unix)]
-fn restrict_to_owner(path: &Path) -> io::Result<()> {
+pub(super) fn restrict_to_owner(path: &Path) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt as _;
     fs::set_permissions(path, fs::Permissions::from_mode(0o600))
 }
 
 #[cfg(not(unix))]
-fn restrict_to_owner(_path: &Path) -> io::Result<()> {
+pub(super) fn restrict_to_owner(_path: &Path) -> io::Result<()> {
     Ok(())
 }
 
@@ -135,7 +135,7 @@ impl PrivateTempFile {
             .map_or(0, |elapsed| elapsed.subsec_nanos());
         let directory =
             std::env::temp_dir().join(format!("sops-mini-{}-{nanos}", std::process::id()));
-        create_private_dir(&directory).map_err(|error| CliError::io(&directory, error))?;
+        create_private_dir(&directory, false).map_err(|error| CliError::io(&directory, error))?;
         let path = directory.join(file_name);
         let file = Self { directory, path };
         fs::write(&file.path, content).map_err(|error| CliError::io(&file.path, error))?;
@@ -161,15 +161,20 @@ impl Drop for PrivateTempFile {
     }
 }
 
+/// Creates a directory for its owner only; with `recursive`, its missing parents too, and an existing
+/// directory is left as it is instead of being an error.
 #[cfg(unix)]
-fn create_private_dir(path: &Path) -> io::Result<()> {
+pub(super) fn create_private_dir(path: &Path, recursive: bool) -> io::Result<()> {
     use std::os::unix::fs::DirBuilderExt as _;
-    fs::DirBuilder::new().mode(0o700).create(path)
+    fs::DirBuilder::new()
+        .recursive(recursive)
+        .mode(0o700)
+        .create(path)
 }
 
 #[cfg(not(unix))]
-fn create_private_dir(path: &Path) -> io::Result<()> {
-    fs::create_dir(path)
+pub(super) fn create_private_dir(path: &Path, recursive: bool) -> io::Result<()> {
+    fs::DirBuilder::new().recursive(recursive).create(path)
 }
 
 #[cfg(test)]

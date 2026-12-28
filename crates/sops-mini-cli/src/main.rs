@@ -1,7 +1,7 @@
 //! `sops-mini`: command-line tool for SOPS-compatible files with age and OpenBao / Vault Transit keys.
 //!
 //! It replaces the `sops` command for the scope of `sops-mini`: `encrypt`, `decrypt`, `edit`,
-//! `updatekeys` (and `recipients`), with the same key lookup and `.sops.yaml` creation rules.
+//! `updatekeys` (and `recipients`, `set`, `unset`, `keygen`), with the same key lookup and `.sops.yaml` creation rules.
 
 mod args;
 mod commands;

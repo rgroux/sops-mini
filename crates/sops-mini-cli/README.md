@@ -14,6 +14,7 @@ like sops does (`SOPS_AGE_KEY`, `SOPS_AGE_KEY_FILE`, `sops/age/keys.txt`; OpenBa
 ```sh
 cargo install sops-mini-cli
 
+sops-mini keygen                       # create an age key, added to ~/.config/sops/age/keys.txt
 sops-mini encrypt -i secrets.yaml      # encrypt in place, recipients from .sops.yaml
                                        # (or, without one, your first age key, with a warning)
 sops-mini decrypt secrets.yaml         # clear content on standard output

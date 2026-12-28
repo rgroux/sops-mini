@@ -91,7 +91,7 @@ pub(crate) fn age_keys(text: &str) -> Vec<String> {
 }
 
 /// `sops/age/keys.txt` in the user configuration directory (as Go's `os.UserConfigDir`).
-fn default_key_file() -> Option<PathBuf> {
+pub(crate) fn default_key_file() -> Option<PathBuf> {
     let base = if cfg!(target_os = "windows") {
         env::var_os("AppData").map(PathBuf::from)
     } else if cfg!(target_os = "macos") {

@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Command line: `keygen` creates an age key (post-quantum, or classic with `--classic`), adds it at the
+  end of `sops/age/keys.txt` or of the file given, and shows its public key. The keys already in the
+  file are kept, and its permissions are set to `0600` if needed.
+
 ### Fixed
 
 - Documentation links of the crate READMEs and of the command-line crate (`documentation`) pointed

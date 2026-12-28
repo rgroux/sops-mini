@@ -12,6 +12,7 @@ pub(crate) enum CommandName {
     #[default]
     Decrypt,
     Edit,
+    Keygen,
     UpdateKeys,
     Recipients,
     Set,
@@ -25,6 +26,7 @@ impl CommandName {
             Self::Encrypt => "encrypt",
             Self::Decrypt => "decrypt",
             Self::Edit => "edit",
+            Self::Keygen => "keygen",
             Self::UpdateKeys => "updatekeys",
             Self::Recipients => "recipients",
             Self::Set => "set",
@@ -59,6 +61,7 @@ impl CommandName {
                 "unencrypted-regex",
                 "vault-transit",
             ],
+            Self::Keygen => &["classic", "quiet"],
             Self::UpdateKeys => &[
                 "add-age",
                 "add-vault-transit",
@@ -96,6 +99,7 @@ impl CommandName {
 )]
 pub(crate) struct Arguments {
     pub(crate) command: CommandName,
+    /// Empty for `keygen` without a file: the key file of the user.
     pub(crate) file: PathBuf,
     /// `updatekeys` only: the paths after the first one.
     pub(crate) more_files: Vec<PathBuf>,
@@ -114,6 +118,8 @@ pub(crate) struct Arguments {
     pub(crate) config: Option<PathBuf>,
     pub(crate) yes: bool,
     pub(crate) quiet: bool,
+    /// `keygen`: a classic key instead of a post-quantum one.
+    pub(crate) classic: bool,
     /// `set`, `unset`: path of the value.
     pub(crate) key: Option<String>,
     /// `set`: the new value, from the command line.
@@ -159,6 +165,7 @@ pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Par
             Short('y') | Long("yes") => result.yes = true,
             Short('q') | Long("quiet") => result.quiet = true,
             Long("allow-mixed-pq") => result.allow_mixed_pq = true,
+            Long("classic") => result.classic = true,
             Long("json") => result.json = true,
             Long("value-stdin") => result.value_stdin = true,
             Long("key") => result.key = Some(value(&mut parser)?),
@@ -202,7 +209,11 @@ pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Par
             "--{option} does not apply to {name} (see `sops-mini {name} --help`)"
         ));
     }
-    result.file = file.ok_or_else(|| format!("missing file (see `sops-mini {name} --help`)"))?;
+    result.file = match file {
+        Some(file) => file,
+        None if result.command == CommandName::Keygen => PathBuf::new(),
+        None => return Err(format!("missing file (see `sops-mini {name} --help`)")),
+    };
     check_options(&result)?;
     Ok(Parsed::Run(Box::new(result)))
 }
@@ -229,11 +240,12 @@ fn help_request(arguments: &[OsString]) -> Result<Option<Parsed>, String> {
 
 /// Long name of an option, short options included (`-i` is `in-place`).
 fn long_name(argument: &lexopt::Arg<'_>) -> Option<&'static str> {
-    const LONG: [&str; 18] = [
+    const LONG: [&str; 19] = [
         "add-age",
         "add-vault-transit",
         "age",
         "allow-mixed-pq",
+        "classic",
         "config",
         "encrypted-regex",
         "in-place",
@@ -278,6 +290,7 @@ fn command_name(text: &str) -> Result<CommandName, String> {
         "encrypt" => Ok(CommandName::Encrypt),
         "decrypt" => Ok(CommandName::Decrypt),
         "edit" => Ok(CommandName::Edit),
+        "keygen" => Ok(CommandName::Keygen),
         "updatekeys" => Ok(CommandName::UpdateKeys),
         "recipients" => Ok(CommandName::Recipients),
         "set" => Ok(CommandName::Set),

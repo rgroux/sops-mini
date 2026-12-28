@@ -25,12 +25,13 @@ sudo dnf install ./sops-mini-0.2.5-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinu
 | `sops-mini encrypt FILE` | Encrypts a clear file (standard output, or `-i` in place) |
 | `sops-mini decrypt FILE` | Decrypts a file (standard output, or `-i` in place) |
 | `sops-mini edit FILE` | Opens the clear content in the editor and encrypts it back with the same data key; creates the file if missing |
+| `sops-mini keygen [FILE]` | Creates an age key, added to the key file; see [Creating an age key](#creating-an-age-key) |
 | `sops-mini updatekeys FILE` | Sets the recipients from `.sops.yaml` (or `--age` / `--vault-transit`), or adds and removes some (`--add-*`, `--rm-*`), after confirmation; see [Changing the recipients of a file](#changing-the-recipients-of-a-file) |
 | `sops-mini recipients FILE` | Lists the recipients, one per line |
 | `sops-mini set --key PATH --value VALUE FILE` | Sets one value in place; see [Setting and removing one value](#setting-and-removing-one-value) |
 | `sops-mini unset --key PATH FILE` | Removes one value in place |
 
-`FILE` may be `-` for standard input, with `--input-type`.
+`FILE` may be `-` for standard input, with `--input-type` (except for `keygen`).
 
 ## Options
 Each command takes only its own options (`sops-mini COMMAND --help` lists them); another option is an
@@ -42,6 +43,7 @@ error.
 | `--add-vault-transit URIS` | `updatekeys`: add OpenBao / Vault Transit keys to those of the file |
 | `--age KEYS` | age recipients, comma-separated, repeatable (`age1…`, `age1pq1…`) |
 | `--allow-mixed-pq` | Allow post-quantum and classic age recipients in one file |
+| `--classic` | `keygen`: create a classic key (`age1…`) instead of a post-quantum one (`age1pq1…`) |
 | `--config FILE` | `.sops.yaml` to use |
 | `--encrypted-regex REGEX` | New files (encrypt, edit): encrypt only the values with a key matching `REGEX` |
 | `-h`, `--help` | Show the help: the commands, then every option once (also shown when `sops-mini` runs without arguments); with a command, `sops-mini COMMAND --help` or `sops-mini help COMMAND`, the help of the command: its options and examples |
@@ -69,6 +71,22 @@ Looked up like sops, all sources together:
   `~/Library/Application Support` on macOS, `%AppData%` on Windows);
 - OpenBao / Vault token: `BAO_TOKEN`, else `VAULT_TOKEN`, else `~/.vault-token` (written by `bao login`
   as well as `vault login`). TLS uses the system trust store.
+
+### Creating an age key
+`keygen` creates an age key and shows its public key on standard output; `age-keygen` is not needed:
+```sh
+sops-mini keygen                          # added to sops/age/keys.txt, which every command reads
+sops-mini keygen --classic my-keys.txt    # a classic key, in another file
+```
+- The key is post-quantum (`age1pq1…`), as with `age-keygen`; `--classic` creates an X25519 key
+  (`age1…`). A file cannot mix both kinds of recipients without `--allow-mixed-pq`: use `--classic` when
+  the other recipients have classic keys.
+- The key file and its directory are created if missing. In an existing file, the key is added at the end:
+  the keys before it are kept, and the first one stays the [default recipient](#default-recipient).
+- The permissions of the file are set to `0600` if they are different, with a warning (Unix). If others
+  could read the file, consider that its keys are known, and replace them.
+- A file that holds anything but age keys and comments is refused, and nothing is written.
+- Without `FILE`, the key always goes to `sops/age/keys.txt`, even if `SOPS_AGE_KEY_FILE` is set.
 
 ## Recipients of new files: `.sops.yaml`
 Without `--age` / `--vault-transit`, `encrypt` and `edit` (new file) use the first matching

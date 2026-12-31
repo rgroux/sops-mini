@@ -41,9 +41,10 @@ creates the file if missing.
 Encrypt a clear file (standard output, or \fB\-i\fR in place).
 .TP
 .B keygen
-Create an age key (post-quantum, or classic with \fB\-\-classic\fR), add it at the end of the key file
-\fIFILE\fR (default \fI~/.config/sops/age/keys.txt\fR, created if missing) and show its public key. The
-keys already in the file are kept, and its permissions are set to 0600 if needed.
+Create an age key (post-quantum, or classic with \fB\-\-classic\fR) and show it on standard output, secret
+key included; it is saved nowhere. With \fB\-\-save\fR (key file \fI~/.config/sops/age/keys.txt\fR) or
+\fIFILE\fR (another key file), add it at the end of the file, created if missing, and show only its public
+key. The keys already in the file are kept, and its permissions are set to 0600 if needed.
 .TP
 .B recipients
 List the recipients of a file.
@@ -111,6 +112,9 @@ Remove age recipients from the file (updatekeys).
 .BI \-\-rm\-vault\-transit " URIS"
 Remove OpenBao / Vault Transit keys from the file (updatekeys).
 .TP
+.B \-\-save
+keygen: add the key to the key file \fI~/.config/sops/age/keys.txt\fR instead of showing it.
+.TP
 .BI \-\-unencrypted\-regex " REGEX"
 New files: leave clear the values with a key matching \fIREGEX\fR.
 .TP
@@ -169,7 +173,7 @@ Editor of the \fBedit\fR command (default: \fBvi\fR).
 0 on success, 1 on an error, 2 on invalid arguments.
 .SH EXAMPLES
 .nf
-sops-mini keygen
+sops-mini keygen --save
 sops-mini encrypt -i secrets.yaml
 sops-mini decrypt secrets.yaml
 sops-mini edit secrets.yaml

@@ -4,7 +4,7 @@ _sops_mini() {
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
     local commands="decrypt edit encrypt keygen recipients set unset updatekeys"
-    local options="--add-age --add-vault-transit --age --allow-mixed-pq --classic --config --encrypted-regex --help --in-place --input-type --json --key --output-type --quiet --rm-age --rm-vault-transit --unencrypted-regex --value --value-stdin --vault-transit --version --yes -h -i -q -V -y"
+    local options="--add-age --add-vault-transit --age --allow-mixed-pq --classic --config --encrypted-regex --help --in-place --input-type --json --key --output-type --quiet --rm-age --rm-vault-transit --save --unencrypted-regex --value --value-stdin --vault-transit --version --yes -h -i -q -V -y"
     case "$prev" in
         --input-type|--output-type)
             mapfile -t COMPREPLY < <(compgen -W "yaml json toml binary" -- "$cur")

@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Command line: `keygen` shows the whole key, secret key included, on standard output and no longer writes
+  it to `sops/age/keys.txt`. The new option `--save` does, and shows only the public key, as before.
+  `keygen FILE` still adds the key to `FILE`. Scripts that rely on the key being written need `--save`.
+
 ## [0.2.7] - 2026-12-28
 
 ### Changed

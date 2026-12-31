@@ -87,9 +87,10 @@ fn errors() {
 /// `keygen` is the only command whose file may be left out.
 #[test]
 fn keygen_file_is_optional() {
-    for (arguments, file, classic) in [
-        (&["keygen"][..], "", false),
-        (&["keygen", "--classic", "k.txt"], "k.txt", true),
+    for (arguments, file, classic, save) in [
+        (&["keygen"][..], "", false, false),
+        (&["keygen", "--save"], "", false, true),
+        (&["keygen", "--classic", "k.txt"], "k.txt", true, false),
     ] {
         let Ok(Parsed::Run(arguments)) = run(arguments) else {
             panic!("not parsed");
@@ -97,6 +98,7 @@ fn keygen_file_is_optional() {
         assert_eq!(arguments.command, CommandName::Keygen);
         assert_eq!(arguments.file.to_str(), Some(file));
         assert_eq!(arguments.classic, classic);
+        assert_eq!(arguments.save, save);
     }
     assert!(run(&["keygen", "a", "b"]).is_err());
 }
@@ -247,6 +249,7 @@ fn command_helps_follow_the_parser() {
                     | "--in-place"
                     | "--json"
                     | "--quiet"
+                    | "--save"
                     | "--value-stdin"
                     | "--yes"
                     | "--help"

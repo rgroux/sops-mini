@@ -6,7 +6,7 @@ _sops-mini() {
         'decrypt:Decrypt a file'
         'edit:Edit a file in $SOPS_EDITOR / $EDITOR (creates it if missing)'
         'encrypt:Encrypt a clear file'
-        'keygen:Create an age key, added to your key file'
+        'keygen:Create an age key, shown or added to a key file'
         'recipients:List the recipients of a file'
         'set:Set one value of a file, in place'
         'unset:Remove one value of a file, in place'
@@ -29,6 +29,7 @@ _sops-mini() {
         '(-q --quiet)'{-q,--quiet}'[do not show warnings]' \
         '--rm-age=[remove age recipients from the file (updatekeys)]:keys' \
         '--rm-vault-transit=[remove OpenBao / Vault Transit keys from the file (updatekeys)]:uris' \
+        '--save[keygen: add the key to your key file instead of showing it]' \
         '--unencrypted-regex=[new files: leave clear the values with a key matching REGEX]:regex' \
         '--value=[set: the new value]:value' \
         '--value-stdin[set: read the new value from standard input]' \

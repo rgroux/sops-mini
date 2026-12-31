@@ -1,5 +1,5 @@
-//! `sops-mini keygen`: creates an age key and adds it at the end of a key file, readable by its owner
-//! only. The keys already in the file are never changed.
+//! `sops-mini keygen`: creates an age key and shows it, or adds it at the end of a key file (`--save`,
+//! or a file given), readable by its owner only. The keys already in the file are never changed.
 
 use std::fs;
 use std::io::{self, Write as _};
@@ -14,12 +14,32 @@ use crate::error::CliError;
 use crate::keys_lookup::default_key_file;
 
 pub(super) fn run(arguments: &Arguments) -> Result<(), CliError> {
-    let path = key_file(&arguments.file)?;
-    let error = |source| CliError::io(&path, source);
+    match key_file(arguments)? {
+        Some(path) => save(&path, arguments),
+        None => show(arguments),
+    }
+}
+
+/// Shows the whole key on standard output, in the layout of a key file. Nothing is written elsewhere.
+fn show(arguments: &Arguments) -> Result<(), CliError> {
+    let (secret, public) = generate(arguments.classic);
+    print(&entry(None, &secret, &public))?;
+    if !arguments.quiet {
+        eprintln!(
+            "warning: this key is not saved, keep it yourself (`sops-mini keygen --save` creates a \
+             key in your key file)"
+        );
+    }
+    Ok(())
+}
+
+/// Adds the key at the end of the file and shows its public key only.
+fn save(path: &Path, arguments: &Arguments) -> Result<(), CliError> {
+    let error = |source| CliError::io(path, source);
     // Checked before anything is written or any permission is changed: this may be any file.
-    let existing = read_key_file(&path)?;
+    let existing = read_key_file(path)?;
     if existing.is_some() {
-        if let Some(mode) = make_private(&path).map_err(error)?
+        if let Some(mode) = make_private(path).map_err(error)?
             && !arguments.quiet
         {
             eprintln!(
@@ -34,23 +54,36 @@ pub(super) fn run(arguments: &Arguments) -> Result<(), CliError> {
     let (secret, public) = generate(arguments.classic);
     let entry = entry(existing.as_deref().map(String::as_str), &secret, &public);
     let length = existing.as_ref().map(|text| text.len());
-    append(&path, length, entry.as_bytes()).map_err(error)?;
+    append(path, length, entry.as_bytes()).map_err(error)?;
 
     if !arguments.quiet {
         eprintln!("age key added to {}", path.display());
     }
-    writeln!(io::stdout(), "{public}").map_err(|error| CliError::io(Path::new("<stdout>"), error))
+    print(&format!("{public}\n"))
 }
 
-/// The file given, else the key file of the user, always read by the other commands.
-fn key_file(given: &Path) -> Result<PathBuf, CliError> {
+fn print(text: &str) -> Result<(), CliError> {
+    io::stdout()
+        .write_all(text.as_bytes())
+        .map_err(|error| CliError::io(Path::new("<stdout>"), error))
+}
+
+/// The file to write: the one given (with or without `--save`), else with `--save` the key file of the
+/// user, always read by the other commands. `None`: the key is only shown.
+fn key_file(arguments: &Arguments) -> Result<Option<PathBuf>, CliError> {
+    let given = &arguments.file;
     if is_stdin(given) {
-        return Err(CliError::message("keygen writes to a file, not to `-`"));
+        return Err(CliError::message(
+            "`-` is not a key file: without FILE, keygen shows the key on standard output",
+        ));
     }
     if !given.as_os_str().is_empty() {
-        return Ok(given.to_owned());
+        return Ok(Some(given.clone()));
     }
-    default_key_file().ok_or_else(|| {
+    if !arguments.save {
+        return Ok(None);
+    }
+    default_key_file().map(Some).ok_or_else(|| {
         CliError::message("no user configuration directory: give the key file to write")
     })
 }

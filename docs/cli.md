@@ -8,15 +8,15 @@ binary file: its whole content is encrypted as one value.
 ## Installation
 ```sh
 cargo install sops-mini-cli                                   # crates.io
-cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.7 sops-mini-cli
+cargo install --git https://github.com/rgroux/sops-mini.git --tag v0.2.8 sops-mini-cli
 ```
 Packages for Debian 13+ (`.deb`) and RHEL 9+ / Rocky Linux / AlmaLinux (`.rpm`), x86_64 and aarch64, are
 attached to each [GitHub release](https://github.com/rgroux/sops-mini/releases), with their
 `SHA256SUMS`. They install a static binary, the man page (`man sops-mini`) and the bash, zsh and fish
 completions:
 ```sh
-sudo apt install ./sops-mini_0.2.7-1_amd64.deb     # Debian
-sudo dnf install ./sops-mini-0.2.7-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
+sudo apt install ./sops-mini_0.2.8-1_amd64.deb     # Debian
+sudo dnf install ./sops-mini-0.2.8-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinux
 ```
 
 ## Commands
@@ -25,7 +25,7 @@ sudo dnf install ./sops-mini-0.2.7-1.x86_64.rpm    # RHEL, Rocky Linux, AlmaLinu
 | `sops-mini encrypt FILE` | Encrypts a clear file (standard output, or `-i` in place) |
 | `sops-mini decrypt FILE` | Decrypts a file (standard output, or `-i` in place) |
 | `sops-mini edit FILE` | Opens the clear content in the editor and encrypts it back with the same data key; creates the file if missing |
-| `sops-mini keygen [FILE]` | Creates an age key, added to the key file; see [Creating an age key](#creating-an-age-key) |
+| `sops-mini keygen [FILE]` | Creates an age key, shown on standard output or added to a key file (`--save` or `FILE`); see [Creating an age key](#creating-an-age-key) |
 | `sops-mini updatekeys FILE` | Sets the recipients from `.sops.yaml` (or `--age` / `--vault-transit`), or adds and removes some (`--add-*`, `--rm-*`), after confirmation; see [Changing the recipients of a file](#changing-the-recipients-of-a-file) |
 | `sops-mini recipients FILE` | Lists the recipients, one per line |
 | `sops-mini set --key PATH --value VALUE FILE` | Sets one value in place; see [Setting and removing one value](#setting-and-removing-one-value) |
@@ -55,6 +55,7 @@ error.
 | `-q`, `--quiet` | Do not show warnings (errors are still shown) |
 | `--rm-age KEYS` | `updatekeys`: remove age recipients from the file (comma-separated, repeatable) |
 | `--rm-vault-transit URIS` | `updatekeys`: remove OpenBao / Vault Transit keys from the file |
+| `--save` | `keygen`: add the key to `sops/age/keys.txt` instead of showing it |
 | `--unencrypted-regex REGEX` | New files (encrypt, edit): leave clear the values with a key matching `REGEX` |
 | `--value VALUE` | `set`: the new value (a string, unless `--json`) |
 | `--value-stdin` | `set`: read the new value from standard input (one final new line removed) |
@@ -73,11 +74,17 @@ Looked up like sops, all sources together:
   as well as `vault login`). TLS uses the system trust store.
 
 ### Creating an age key
-`keygen` creates an age key and shows its public key on standard output; `age-keygen` is not needed:
+`keygen` creates an age key; `age-keygen` is not needed:
 ```sh
-sops-mini keygen                          # added to sops/age/keys.txt, which every command reads
-sops-mini keygen --classic my-keys.txt    # a classic key, in another file
+sops-mini keygen                          # shown on standard output, saved nowhere
+sops-mini keygen --save                   # added to sops/age/keys.txt, which every command reads
+sops-mini keygen --classic my-keys.txt    # a classic key, added to another file
 ```
+- Without `--save` and `FILE`, the whole key is shown in the layout of a key file: the public key in a
+  comment, then the secret key. A warning on stderr reminds that it is not saved (`-q` hides it). The
+  secret key may stay in the history of the terminal or in the log of a CI job.
+- With `--save` or `FILE`, only the public key is shown. `--save FILE` is the same as `FILE`. Prefer
+  `FILE` to a redirection (`> my-keys.txt`), which replaces the file and may let others read it.
 - The key is post-quantum (`age1pq1…`), as with `age-keygen`; `--classic` creates an X25519 key
   (`age1…`). A file cannot mix both kinds of recipients without `--allow-mixed-pq`: use `--classic` when
   the other recipients have classic keys.
@@ -86,7 +93,7 @@ sops-mini keygen --classic my-keys.txt    # a classic key, in another file
 - The permissions of the file are set to `0600` if they are different, with a warning (Unix). If others
   could read the file, consider that its keys are known, and replace them.
 - A file that holds anything but age keys and comments is refused, and nothing is written.
-- Without `FILE`, the key always goes to `sops/age/keys.txt`, even if `SOPS_AGE_KEY_FILE` is set.
+- `--save` without `FILE` always writes to `sops/age/keys.txt`, even if `SOPS_AGE_KEY_FILE` is set.
 
 ## Recipients of new files: `.sops.yaml`
 Without `--age` / `--vault-transit`, `encrypt` and `edit` (new file) use the first matching

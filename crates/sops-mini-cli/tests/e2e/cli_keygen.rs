@@ -1,4 +1,4 @@
-//! keygen: creates the key file of the user, adds keys at its end without touching the others,
+//! keygen: shows a key without writing it, creates the key file of the user (`--save`), adds keys at its end without touching the others,
 //! corrects its permissions, and refuses a file that does not hold age keys.
 
 use crate::support::{Workspace, assert_success, key_file, recipient, stderr, stdout};
@@ -6,12 +6,50 @@ use crate::support::{Workspace, assert_success, key_file, recipient, stderr, std
 const KEYS: &str = ".config/sops/age/keys.txt";
 const CLEAR: &str = "password: s3cret\n";
 
+/// Without `--save` and file: the whole key on standard output, nothing written.
 #[test]
-fn cli_keygen() {
+fn cli_keygen_shows_the_key() {
+    let workspace = Workspace::new();
+    for (arguments, public, secret) in [
+        (&["keygen"][..], "age1pq1", "AGE-SECRET-KEY-PQ-1"),
+        (&["keygen", "--classic"], "age1", "AGE-SECRET-KEY-1"),
+    ] {
+        let output = workspace.run(None, arguments, &[]);
+        assert_success(&output);
+        let key = stdout(&output);
+        let lines: Vec<&str> = key.lines().collect();
+        assert_eq!(lines.len(), 2);
+        let shown = lines[0].strip_prefix("# public key: ").unwrap();
+        assert!(shown.starts_with(public), "{shown}");
+        assert!(lines[1].starts_with(secret));
+        let warning = stderr(&output);
+        assert!(warning.contains("not saved"), "{warning}");
+        assert!(warning.contains("--save"), "{warning}");
+        assert!(!warning.contains("AGE-SECRET-KEY"));
+        assert!(!workspace.path(".config").exists());
+
+        // What is shown is a key file, for the public key it names.
+        workspace.write("shown.txt", &key);
+        workspace.write("s.yaml", CLEAR);
+        assert_success(&workspace.run(None, &["encrypt", "-i", "--age", shown, "s.yaml"], &[]));
+        let output = workspace.run(
+            None,
+            &["decrypt", "s.yaml"],
+            &[("SOPS_AGE_KEY_FILE", "shown.txt")],
+        );
+        assert_eq!(stdout(&output), CLEAR);
+    }
+    let output = workspace.run(None, &["keygen", "-q"], &[]);
+    assert_success(&output);
+    assert_eq!(stderr(&output), "");
+}
+
+#[test]
+fn cli_keygen_save() {
     let workspace = Workspace::new();
 
     // The file and its directories are created; standard output is the public key, alone.
-    let output = workspace.run(None, &["keygen"], &[]);
+    let output = workspace.run(None, &["keygen", "--save"], &[]);
     assert_success(&output);
     let first = stdout(&output).trim_end().to_owned();
     assert!(first.starts_with("age1pq1"), "{first}");
@@ -20,7 +58,7 @@ fn cli_keygen() {
     assert!(created.starts_with(&format!("# public key: {first}\nAGE-SECRET-KEY-PQ-1")));
 
     // A second key goes at the end, the first one is untouched. `--quiet`: nothing on stderr.
-    let output = workspace.run(None, &["keygen", "--classic", "-q"], &[]);
+    let output = workspace.run(None, &["keygen", "--save", "--classic", "-q"], &[]);
     assert_success(&output);
     assert_eq!(stderr(&output), "");
     let second = stdout(&output).trim_end().to_owned();
@@ -54,6 +92,14 @@ fn cli_keygen_adds_to_a_given_file() {
     assert!(text.starts_with(&format!("{existing}\n\n# public key: age1pq1")));
     assert!(!workspace.path(KEYS).exists());
 
+    // `--save` with a file: that file too, not the one of the user.
+    let output = workspace.run(None, &["keygen", "--save", "my-keys.txt"], &[]);
+    assert_success(&output);
+    assert!(!stdout(&output).contains("AGE-SECRET-KEY"));
+    let both = workspace.read("my-keys.txt");
+    assert!(both.starts_with(&text) && both.len() > text.len());
+    assert!(!workspace.path(KEYS).exists());
+
     // The key that was there still opens its files.
     workspace.write("s.yaml", CLEAR);
     let old = recipient("age-classic-1");
@@ -78,7 +124,7 @@ fn cli_keygen_refusals() {
         ("directory", "not a regular file"),
         ("bytes", "UTF-8"),
         ("config.yaml/keys.txt", "config.yaml"),
-        ("-", "not to `-`"),
+        ("-", "`-` is not a key file"),
     ] {
         let output = workspace.run(None, &["keygen", file], &[]);
         assert_eq!(output.status.code(), Some(1), "{file}");
@@ -104,14 +150,14 @@ fn cli_keygen_permissions() {
     };
 
     // New file and directories: for their owner only.
-    assert_success(&workspace.run(None, &["keygen"], &[]));
+    assert_success(&workspace.run(None, &["keygen", "--save"], &[]));
     assert_eq!(mode(KEYS), 0o600);
     assert_eq!(mode(".config/sops/age"), 0o700);
 
     // Too open, or read-only: corrected, with a warning. Already right: no warning.
     for (before, warned) in [(0o644, true), (0o400, true), (0o600, false)] {
         chmod(KEYS, before);
-        let output = workspace.run(None, &["keygen", "--classic"], &[]);
+        let output = workspace.run(None, &["keygen", "--save", "--classic"], &[]);
         assert_success(&output);
         assert_eq!(mode(KEYS), 0o600);
         let warning = format!("permissions changed from {before:04o} to 0600");

@@ -61,7 +61,7 @@ impl CommandName {
                 "unencrypted-regex",
                 "vault-transit",
             ],
-            Self::Keygen => &["classic", "quiet"],
+            Self::Keygen => &["classic", "quiet", "save"],
             Self::UpdateKeys => &[
                 "add-age",
                 "add-vault-transit",
@@ -99,7 +99,7 @@ impl CommandName {
 )]
 pub(crate) struct Arguments {
     pub(crate) command: CommandName,
-    /// Empty for `keygen` without a file: the key file of the user.
+    /// Empty for `keygen` without a file.
     pub(crate) file: PathBuf,
     /// `updatekeys` only: the paths after the first one.
     pub(crate) more_files: Vec<PathBuf>,
@@ -120,6 +120,8 @@ pub(crate) struct Arguments {
     pub(crate) quiet: bool,
     /// `keygen`: a classic key instead of a post-quantum one.
     pub(crate) classic: bool,
+    /// `keygen`: add the key to the key file of the user when no file is given.
+    pub(crate) save: bool,
     /// `set`, `unset`: path of the value.
     pub(crate) key: Option<String>,
     /// `set`: the new value, from the command line.
@@ -166,6 +168,7 @@ pub(crate) fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Par
             Short('q') | Long("quiet") => result.quiet = true,
             Long("allow-mixed-pq") => result.allow_mixed_pq = true,
             Long("classic") => result.classic = true,
+            Long("save") => result.save = true,
             Long("json") => result.json = true,
             Long("value-stdin") => result.value_stdin = true,
             Long("key") => result.key = Some(value(&mut parser)?),
@@ -240,7 +243,7 @@ fn help_request(arguments: &[OsString]) -> Result<Option<Parsed>, String> {
 
 /// Long name of an option, short options included (`-i` is `in-place`).
 fn long_name(argument: &lexopt::Arg<'_>) -> Option<&'static str> {
-    const LONG: [&str; 19] = [
+    const LONG: [&str; 20] = [
         "add-age",
         "add-vault-transit",
         "age",
@@ -256,6 +259,7 @@ fn long_name(argument: &lexopt::Arg<'_>) -> Option<&'static str> {
         "quiet",
         "rm-age",
         "rm-vault-transit",
+        "save",
         "unencrypted-regex",
         "value",
         "value-stdin",

@@ -52,9 +52,10 @@ of the older versions: change the secrets themselves if they must not know them.
   are kept; new files are created readable by their owner only.
 - `edit` writes the clear content in a directory readable by its owner only (`0700` on Unix),
   overwrites it with zeros and removes it after the editor exits.
-- `keygen` writes the secret key only to the key file, whose permissions are set to `0600` first; it
-  prints the public key only.
-- Keys are read from the same places as sops; they are never printed.
+- `keygen` shows the new secret key on standard output: it may stay in the history of the terminal or in
+  the log of a CI job. With `--save` or a file, it writes the secret key only to the key file, whose
+  permissions are set to `0600` first, and prints the public key only.
+- Keys are read from the same places as sops; the keys read are never printed.
 
 ## Security review
 Done on the whole code base, during the internal 0.1.x pre-release:

@@ -18,7 +18,7 @@ Commands:
   decrypt     Decrypt a file
   edit        Edit a file in $SOPS_EDITOR / $EDITOR (creates it if missing)
   encrypt     Encrypt a clear file
-  keygen      Create an age key, added to your key file
+  keygen      Create an age key, shown or added to a key file
   recipients  List the recipients of a file
   set         Set one value of a file, in place
   unset       Remove one value of a file, in place
@@ -44,6 +44,7 @@ Options (each command takes only its own: see `sops-mini <COMMAND> --help`):
       --rm-age <KEYS>      updatekeys: remove age recipients from the file
       --rm-vault-transit <URIS>
                            updatekeys: remove OpenBao / Vault Transit keys from the file
+      --save               keygen: add the key to your key file instead of showing it
       --unencrypted-regex <REGEX>
                            encrypt, edit: leave clear the values with a key matching REGEX
       --value <VALUE>      set: the new value (a string, unless --json)
@@ -137,26 +138,30 @@ Examples:
 ";
 
 const KEYGEN: &str = "\
-sops-mini keygen: create an age key (post-quantum, like age-keygen) and add it at the end of a key file.
-The public key, to give to those who encrypt for you, is shown on standard output.
+sops-mini keygen: create an age key (post-quantum, like age-keygen). It is shown on standard output, secret
+key included, and saved nowhere. With --save or FILE, it is added at the end of a key file instead, and
+only the public key, to give to those who encrypt for you, is shown.
 
 Usage: sops-mini keygen [OPTIONS] [FILE]
 
 Options:
       --classic            Create a classic key (X25519, age1…) instead of a post-quantum one
   -h, --help               Show this help
-  -q, --quiet              Show only the public key (errors are still shown)
+  -q, --quiet              Do not show warnings (errors are still shown)
+      --save               Add the key to your key file, sops/age/keys.txt in the user configuration
+                           directory (~/.config on Linux), which the other commands read
 
-FILE is the key file: by default sops/age/keys.txt in the user configuration directory
-(~/.config on Linux), which the other commands read. It is created if missing. The keys it already
-holds are kept, and the first one stays the default recipient of new files. Its permissions are set
-to 0600 if needed, with a warning. A file with anything but age keys and comments is refused.
+FILE is another key file to add the key to, with or without --save. The key file is created if missing.
+The keys it already holds are kept, and the first one stays the default recipient of new files. Its
+permissions are set to 0600 if needed, with a warning. A file with anything but age keys and comments
+is refused.
 
 A file cannot mix post-quantum and classic recipients (see --allow-mixed-pq): use --classic if the
 other recipients have classic keys.
 
 Examples:
   sops-mini keygen
+  sops-mini keygen --save
   sops-mini keygen --classic my-keys.txt
 ";
 

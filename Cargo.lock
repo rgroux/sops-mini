@@ -1852,7 +1852,7 @@ checksum = "b6aa7f1a21ff270100763253ce249fb77ec7838eb9cf1607f9ce5c900478484e"
 
 [[package]]
 name = "sops-mini"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "aes-gcm",
  "age",
@@ -1872,7 +1872,7 @@ dependencies = [
 
 [[package]]
 name = "sops-mini-cli"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "age",
  "lexopt",
